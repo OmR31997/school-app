@@ -72,11 +72,14 @@ function getQuoteTypographyClass(length: number) {
 
 export function Testimonials() {
   const siteData = useSiteData();
-  const initialReviews = (siteData.reviewsItems?.length
-    ? siteData.reviewsItems
-    : (Array.isArray(homeData(siteData).reviews) && (homeData(siteData).reviews as any[]).length > 0
-        ? homeData(siteData).reviews as Record<string, unknown>[]
-        : (staticReviews as unknown as Record<string, unknown>[]))) || [];
+  const isBackendConnected = siteData.backendConnected !== false;
+  const initialReviews = isBackendConnected
+    ? (siteData.reviewsItems ?? [])
+    : ((siteData.reviewsItems?.length
+        ? siteData.reviewsItems
+        : (Array.isArray(homeData(siteData).reviews) && (homeData(siteData).reviews as any[]).length > 0
+            ? homeData(siteData).reviews as Record<string, unknown>[]
+            : (staticReviews as unknown as Record<string, unknown>[]))) || []);
 
   const [reviewsList, setReviewsList] = useState<Record<string, unknown>[]>(initialReviews);
   const [isPaused, setIsPaused] = useState(false);
@@ -96,10 +99,9 @@ export function Testimonials() {
     let mounted = true;
     async function loadReviews() {
       const response = await getOptionalApi<any>("/reviews", { limit: 20, sortOrder: "desc", isApproved: "true" });
+      if (!mounted || !response) return;
       const items = unwrapCollection(response);
-      if (mounted && items && items.length > 0) {
-        setReviewsList(items as Record<string, unknown>[]);
-      }
+      setReviewsList((items || []) as Record<string, unknown>[]);
     }
     loadReviews();
     return () => {

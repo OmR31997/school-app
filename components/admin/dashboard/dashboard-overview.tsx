@@ -32,7 +32,7 @@ export function CloudinaryStorageCard({
     else setLoading(true);
     setError(null);
     try {
-      const res = await http.get(`${API_URL}/uploads/storage`);
+      const res = await http.get(`${API_URL}/uploads/storage${isRefresh ? "?refresh=true" : ""}`);
       const payload = res.data?.data || res.data;
       if (payload && payload.provider) {
         setStorage(payload);
@@ -111,7 +111,7 @@ export function CloudinaryStorageCard({
           </p>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-3xl font-extrabold text-[#143046]">
-              {storedFilesCount > 0 ? storedFilesCount : "—"}
+              {Number.isFinite(storedFilesCount) ? storedFilesCount : "—"}
             </span>
             <span className="text-xs font-medium text-[#6b7c8f]">stored files</span>
           </div>

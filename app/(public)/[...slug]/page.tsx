@@ -5,7 +5,8 @@ import { Award, BookOpen, ChevronRight, Download, ExternalLink, FileText, Gradua
 import { staticPages, getStaticPageBySlug } from "@/data/pages";
 import { DEFAULT_HERO_IMAGE, imageUrl, processHtmlAssetUrls } from "@/lib/site-data";
 import { getAssetUrl, formatHref, isExternalUrl } from "@/lib/utils";
-import { API_URL } from "@/lib/config";
+import { API_SSR_BASE_URL } from "@/lib/config";
+import { checkBackendHealth } from "@/lib/api-client";
 
 type Content = Record<string, unknown>;
 
@@ -176,29 +177,32 @@ function stringList(value: unknown): string[] {
 
 export const dynamic = "force-dynamic";
 
-async function fetchDbPage(slugArray: string[]): Promise<Content | null> {
+async function fetchDbPage(slugArray: string[], isBackendOnline: boolean): Promise<Content | null> {
   const lastSegment = slugArray.at(-1) || "";
   const fullPath = slugArray.join("/");
   const candidates = [lastSegment, fullPath, `pages/${lastSegment}`];
 
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    try {
-      const res = await fetch(`${API_URL}/pages/slug/${encodeURIComponent(candidate)}`, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(5000),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        const doc = json?.data ?? json;
-        if (doc && doc.title) return doc as Content;
+  if (isBackendOnline) {
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      try {
+        const res = await fetch(`${API_SSR_BASE_URL}/pages/slug/${encodeURIComponent(candidate)}`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const doc = json?.data ?? json;
+          if (doc && doc.title) return doc as Content;
+        }
+      } catch {
+        // ignore and continue candidate lookups
       }
-    } catch {
-      // fallback cleanly on timeout or network error
     }
+    return null;
   }
 
-  // Fallback to static collection data from @/data/pages
+  // Fallback to static collection data from @/data/pages ONLY when backend is offline
   const staticMatch = getStaticPageBySlug(slugArray);
   if (staticMatch) return staticMatch as Content;
 
@@ -207,8 +211,10 @@ async function fetchDbPage(slugArray: string[]): Promise<Content | null> {
 
 async function resolvePage(slug: string[]): Promise<Content | null> {
   if (detectExternalRedirect(slug)) return null;
-  const dbPage = await fetchDbPage(slug);
+  const isBackendOnline = await checkBackendHealth();
+  const dbPage = await fetchDbPage(slug, isBackendOnline);
   if (dbPage) return dbPage;
+  if (isBackendOnline) return null;
   return resolvePageFromDatasource(slug);
 }
 

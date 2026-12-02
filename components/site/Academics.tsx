@@ -33,10 +33,15 @@ const STAGES = [
 ];
 
 export function Academics() {
-  const section = firstSection(homeData(useSiteData()), "section-4");
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const section = firstSection(homeData(siteData), "section-4");
   const stages = Array.isArray(section.cardItem)
     ? (section.cardItem as Record<string, unknown>[])
     : [];
+
+  if (isBackendConnected && stages.length === 0) return null;
+
   return (
     <section id="academics" className="bg-secondary/40 py-20 lg:py-32">
       <div className="container-page">

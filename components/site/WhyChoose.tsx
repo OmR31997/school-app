@@ -132,16 +132,23 @@ function renderCardIcon(icoVal: string | undefined, FallbackIcon: React.ElementT
 }
 
 export function WhyChoose() {
-  const section = firstSection(homeData(useSiteData()), "section-3");
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const section = firstSection(homeData(siteData), "section-3");
   const features = Array.isArray(section.cardItem)
     ? (section.cardItem as Record<string, unknown>[])
     : [];
   const featureCards: Record<string, unknown>[] = features.length
     ? features
-    : FEATURES.map((feature) => ({
-        heading: feature.title,
-        description: feature.text,
-      }));
+    : isBackendConnected
+      ? []
+      : FEATURES.map((feature) => ({
+          heading: feature.title,
+          description: feature.text,
+        }));
+
+  if (isBackendConnected && featureCards.length === 0) return null;
+
   return (
     <section className="py-20 lg:py-32">
       <div className="container-page">

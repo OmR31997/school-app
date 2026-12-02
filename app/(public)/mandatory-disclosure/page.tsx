@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getOptionalApi, unwrapCollection } from "@/lib/api-client";
+import { checkBackendHealth, getOptionalApi, unwrapCollection } from "@/lib/api-client";
 import { PublicDisclosureView, DisclosureSectionData } from "@/components/site/PublicDisclosureView";
 import { getPageSeoMetadata } from "@/lib/seo";
 import { staticDisclosureSections, staticDisclosureConfig } from "@/data/public-disclosure";
@@ -32,32 +32,36 @@ export default async function MandatoryDisclosurePage() {
     complianceNote?: string;
   } | null = null;
 
-  try {
-    const [sectionsRes, configRes] = await Promise.all([
-      getOptionalApi<DisclosureSectionData[] | { items: DisclosureSectionData[] }>(
-        "/public-disclosure/sections",
-        { publishedOnly: true },
-        5000
-      ),
-      getOptionalApi<any>("/public-disclosure/config", undefined, 5000),
-    ]);
+  const isBackendOnline = await checkBackendHealth();
 
-    if (sectionsRes) {
-      sections = unwrapCollection<DisclosureSectionData>(sectionsRes as any);
-    }
-    if (configRes) {
-      config = (configRes as any)?.data ?? configRes;
-    }
-  } catch (err) {
-    console.warn("[MandatoryDisclosurePage] Could not fetch disclosure data:", err);
-  }
+  if (isBackendOnline) {
+    try {
+      const [sectionsRes, configRes] = await Promise.all([
+        getOptionalApi<DisclosureSectionData[] | { items: DisclosureSectionData[] }>(
+          "/public-disclosure/sections",
+          { publishedOnly: true },
+          5000
+        ),
+        getOptionalApi<any>("/public-disclosure/config", undefined, 5000),
+      ]);
 
-  // Gracefully fallback to static collection data from @/data if backend is offline, crashes, or times out
-  if (sections.length === 0 && staticDisclosureSections.length > 0) {
-    sections = staticDisclosureSections as unknown as DisclosureSectionData[];
-  }
-  if (!config && staticDisclosureConfig) {
-    config = staticDisclosureConfig;
+      if (sectionsRes) {
+        sections = unwrapCollection<DisclosureSectionData>(sectionsRes as any);
+      }
+      if (configRes) {
+        config = (configRes as any)?.data ?? configRes;
+      }
+    } catch (err) {
+      console.warn("[MandatoryDisclosurePage] Could not fetch disclosure data:", err);
+    }
+  } else {
+    // Gracefully fallback to static collection data from @/data ONLY when backend is offline
+    if (staticDisclosureSections.length > 0) {
+      sections = staticDisclosureSections as unknown as DisclosureSectionData[];
+    }
+    if (staticDisclosureConfig) {
+      config = staticDisclosureConfig;
+    }
   }
 
   return (

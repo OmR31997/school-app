@@ -30,17 +30,21 @@ const ACTIONS = [
 ];
 
 export function QuickActions() {
-  const rawCards = homeData(useSiteData()).menuCard;
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const rawCards = homeData(siteData).menuCard;
   const isCustomized = Array.isArray(rawCards);
   const actions = isCustomized
     ? (rawCards as Record<string, unknown>[])
-    : ACTIONS.map((action) => ({
-        heading: action.label,
-        subHeading: action.note,
-        redirectUrl: action.href,
-      }));
+    : isBackendConnected
+      ? []
+      : ACTIONS.map((action) => ({
+          heading: action.label,
+          subHeading: action.note,
+          redirectUrl: action.href,
+        }));
 
-  if (isCustomized && actions.length === 0) {
+  if (actions.length === 0) {
     return null;
   }
 

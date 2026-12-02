@@ -178,16 +178,25 @@ export function Footer() {
     { icon: Linkedin, label: "LinkedIn", href: ensureExternalUrl(text(footerConfig.linkedin) || text(socialsObj.linkedin) || text(socialsObj.linkdin), "https://linkedin.com") },
   ];
 
+  const isBackendConnected = siteData.backendConnected !== false;
   const headerConfig = (homeIdentity.header as Record<string, any>) || (siteData?.header as Record<string, any>) || {};
   const siteLogo = (siteData?.site_logo as Record<string, any>) || {};
-  const rawLogoUrl = (siteLogo.logoUrl ? String(siteLogo.logoUrl).trim() : "") || text(footerConfig.logoUrl) || (headerConfig.logoUrl ? String(headerConfig.logoUrl).trim() : "") || DEFAULT_LOGO;
-  const customLogoUrl = imageUrl(rawLogoUrl);
+  const rawLogoUrl =
+    (siteLogo.logoUrl ? String(siteLogo.logoUrl).trim() : "") ||
+    text(footerConfig.logoUrl) ||
+    (headerConfig.logoUrl ? String(headerConfig.logoUrl).trim() : "") ||
+    (isBackendConnected ? "" : DEFAULT_LOGO);
+  const customLogoUrl = rawLogoUrl ? imageUrl(rawLogoUrl) : "";
   const isBanner = isBannerLogoUrl(rawLogoUrl);
   const displayBrandTitle = (siteLogo.logoText ? String(siteLogo.logoText).trim() : "") || text(footerConfig.logoText) || (headerConfig.logoText ? String(headerConfig.logoText).trim() : "") || brandTitle;
   const displayBrandSubTitle = (siteLogo.logoSubText ? String(siteLogo.logoSubText).trim() : "") || text(footerConfig.logoSubText) || (headerConfig.logoSubText ? String(headerConfig.logoSubText).trim() : "") || brandSubTitle;
 
-  const rawSecondaryLogoUrl = (siteLogo.secondaryLogoUrl ? String(siteLogo.secondaryLogoUrl).trim() : "") || text(footerConfig.secondaryLogoUrl) || (headerConfig.secondaryLogoUrl ? String(headerConfig.secondaryLogoUrl).trim() : "") || DEFAULT_SECONDARY_LOGO;
-  const secondaryLogoUrl = imageUrl(rawSecondaryLogoUrl);
+  const rawSecondaryLogoUrl =
+    (siteLogo.secondaryLogoUrl ? String(siteLogo.secondaryLogoUrl).trim() : "") ||
+    text(footerConfig.secondaryLogoUrl) ||
+    (headerConfig.secondaryLogoUrl ? String(headerConfig.secondaryLogoUrl).trim() : "") ||
+    (isBackendConnected ? "" : DEFAULT_SECONDARY_LOGO);
+  const secondaryLogoUrl = rawSecondaryLogoUrl ? imageUrl(rawSecondaryLogoUrl) : "";
   const showSecondaryLogo = siteLogo.showSecondaryLogo !== false && (footerConfig as any).showSecondaryLogo !== false;
 
   const certifiedBoard = (homeIdentity.certified_board as Record<string, unknown>) || (siteData?.certified_board as Record<string, unknown>) || (footerConfig.certified_board as Record<string, unknown>) || {};
@@ -392,39 +401,24 @@ export function Footer() {
         <div className="grid gap-10 lg:grid-cols-[1.2fr_2fr] items-start">
           <Reveal>
             <div className="flex items-center gap-3">
-              <div className="inline-flex items-center gap-2.5 rounded-xl bg-white/95 p-2 sm:p-2.5 shadow-xs border border-white/15 backdrop-blur-xs transition-transform duration-300 hover:scale-[1.015]">
-                <img
-                  src={customLogoUrl || "/assets/Settings/Logos/IPSLogo.png"}
-                  alt={displayBrandTitle || "Indian Public School"}
-                  className="h-8 sm:h-9 md:h-10 w-auto max-w-[160px] sm:max-w-[200px] object-contain shrink-0"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.dataset.triedLocal) {
-                      target.dataset.triedLocal = "true";
-                      target.src = "/assets/Settings/Logos/IPSLogo.png";
-                    }
-                  }}
-                />
-                {/* Aakash / Secondary Partner Logo - Temporarily commented out (Preserved for easy restoration)
-                {showSecondaryLogo && secondaryLogoUrl && (
-                  <>
-                    <div className="h-6 sm:h-7 w-[1.5px] bg-slate-300/80 rounded-full shrink-0" aria-hidden="true" />
-                    <img
-                      src={secondaryLogoUrl}
-                      alt="Aakash Foundation"
-                      className="h-7 sm:h-8 md:h-9 w-auto max-w-[100px] sm:max-w-[125px] object-contain shrink-0"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.dataset.triedLocal) {
-                          target.dataset.triedLocal = "true";
-                          target.src = "/assets/Settings/Logos/AakashFoundationLogo.png";
-                        }
-                      }}
-                    />
-                  </>
-                )}
-                */}
-              </div>
+              {(customLogoUrl || !isBackendConnected) ? (
+                <div className="inline-flex items-center gap-2.5 rounded-xl bg-white/95 p-2 sm:p-2.5 shadow-xs border border-white/15 backdrop-blur-xs transition-transform duration-300 hover:scale-[1.015]">
+                  <img
+                    src={customLogoUrl || "/assets/Settings/Logos/IPSLogo.png"}
+                    alt={displayBrandTitle || "Indian Public School"}
+                    className="h-8 sm:h-9 md:h-10 w-auto max-w-[160px] sm:max-w-[200px] object-contain shrink-0"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (!isBackendConnected && !target.dataset.triedLocal) {
+                        target.dataset.triedLocal = "true";
+                        target.src = "/assets/Settings/Logos/IPSLogo.png";
+                      }
+                    }}
+                  />
+                </div>
+              ) : (
+                <span className="font-display text-lg font-bold text-white">{displayBrandTitle || "Indian Public School"}</span>
+              )}
             </div>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-navy-foreground/70">
               {aboutText}

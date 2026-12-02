@@ -418,10 +418,10 @@ export function MediaDetailDialog({
   );
   const primaryUrl = urls[activeUrlIndex] || urls[0] || "";
   const title = String(
-    item.eventName || item.title || item.name || item.originalname || item.album || item.key || "Record Item"
+    item.eventName || item.title || item.name || item.originalname || item.key || "Record Item"
   );
   const resolvedUrl = getCloudinaryInlineViewerUrl(primaryUrl, title) || (primaryUrl ? imageUrl(primaryUrl) : "");
-  const album = String(item.eventType || item.album || item.category || "General");
+  const eventTypeLabel = String(item.eventType || item.category || "General");
   const fileType = getFileType(primaryUrl, title);
   const isPdf = isPdfFile(primaryUrl, title);
   const isWord = isWordFile(primaryUrl, title);
@@ -446,7 +446,7 @@ export function MediaDetailDialog({
           <div className="min-w-0 pr-4">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1a5d9c] border border-blue-200/50">
-                {resource?.label || album || "Record Inspector"}
+                {resource?.label || eventTypeLabel || "Record Inspector"}
               </span>
               {pagePreviewUrl && (
                 <a

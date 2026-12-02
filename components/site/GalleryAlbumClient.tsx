@@ -44,216 +44,50 @@ interface AlbumImage {
   src: string;
   alt: string;
   eventName?: string;
+  eventType: string;
   category: Category;
-  album: string;
-  directory?: string;
-  directoryName?: string;
   date?: string;
-  source?: "database" | "cloudinary" | "datasource";
+  source?: "database" | "datasource";
 }
 
-const FORBIDDEN_TERMS = [
-  "staff",
-  "staffs",
-  "teacher",
-  "teachers",
-  "faculty",
-  "student",
-  "students",
-  "profile",
-  "profiles",
-  "avatar",
-  "avatars",
-  "press",
-  "pressrelease",
-  "press-release",
-  "press_release",
-  "news release",
-  "media release",
-  "press_doc",
-  "setting",
-  "settings",
-  "school-settings",
-  "school_settings",
-  "assets/settings",
-  "assets/Settings",
-  "review",
-  "reviews",
-  "album/reviews",
-  "others",
-  "other",
-  "/others",
-  "album/others",
-  "assets/others",
-  "visual editor",
-  "visual editor picked",
-  "visual-editor-picked",
-  "visual_editor_picked",
-  "visualeditor",
-  "document",
-  "documents",
-  "/documents",
-  "/document",
-  "documents/general",
-  "documents/admission",
-  "documents/career",
-  "documents/staff",
-  "admissiondocuments",
-  "admission_documents",
-  "assets/documents",
-  "assets/document",
-  "popupbanner",
-  "popup_banner",
-  "popup-banner",
-  "pop-up-banner",
-  "album/popupbanner",
-  "album/home",
-  "album/news",
-];
+const ALLOWED_ALBUM_EVENT_TYPES = new Set([
+  "events",
+  "campus",
+  "sports",
+  "activities",
+  "hostel",
+  "arts",
+  "infrastructure",
+  "celebration",
+  "academic",
+  "achievements",
+  "competitions",
+  "empowerment",
+  "partners",
+  "awareness",
+  "banners",
+  "general",
+]);
 
-function isStaffStudentOrPressItem(item: Record<string, unknown>): boolean {
+function isAllowedAlbumItem(item: Record<string, unknown>): boolean {
   if (!item) return false;
-  const type = String(item.eventType || item.type || item.directory || "").toLowerCase().trim();
-  const name = String(item.eventName || item.title || item.name || item.album || "").toLowerCase().trim();
-  const cat = String(item.category || "").toLowerCase().trim();
-  const dir = String(item.directoryName || item.directory || item.folder || "").toLowerCase().trim();
-  const tags = Array.isArray(item.tags)
-    ? item.tags.map((t) => String(t).toLowerCase())
-    : [String(item.tags || "").toLowerCase()];
-
-  if (
-    dir.includes("document") ||
-    type.includes("document") ||
-    cat.includes("document") ||
-    item.mimeType === "application/pdf"
-  ) {
-    return true;
-  }
-
-  const urls = Array.isArray(item.fileUrl)
-    ? item.fileUrl
-    : typeof item.fileUrl === "string"
-      ? [item.fileUrl]
-      : [];
-  if (urls.some((u: any) => typeof u === "string" && (u.toLowerCase().includes("/documents/") || u.toLowerCase().includes("/document/")))) {
-    return true;
-  }
-
-  if (FORBIDDEN_TERMS.some((term) =>
-    type === term || type.includes(`${term}_`) || type.includes(`_${term}`) || type.includes(term) ||
-    cat === term || cat.includes(term) ||
-    dir === term || dir.includes(term)
-  )) {
-    return true;
-  }
-  if (FORBIDDEN_TERMS.some((term) => tags.some((tag) => tag.includes(term)))) return true;
-  if (
-    name.includes("staff photo") ||
-    name.includes("student photo") ||
-    name.includes("staff profile") ||
-    name.includes("student profile") ||
-    name.includes("press release") ||
-    name.includes("press document") ||
-    name.includes("setting") ||
-    name.includes("review") ||
-    name.includes("visual editor") ||
-    name.includes("visual-editor") ||
-    name.includes("visual_editor") ||
-    name.includes("others") ||
-    name.includes("document")
-  ) {
-    return true;
+  if (item.isPublished === false || String(item.isPublished) === "false") return false;
+  const rawType = String(item.eventType || item.album || item.category || "").toLowerCase().trim();
+  if (rawType) return ALLOWED_ALBUM_EVENT_TYPES.has(rawType);
+  const dir = String(item.directoryName || item.directory || "").toLowerCase().trim();
+  if (dir.startsWith("album/")) {
+    const sub = dir.slice("album/".length).trim();
+    return Boolean(sub) && ALLOWED_ALBUM_EVENT_TYPES.has(sub);
   }
   return false;
 }
 
-function isStaffStudentOrPressUrl(url: string): boolean {
-  if (!url) return true;
-  const lower = url.toLowerCase();
-
-  // Exclude non-image file extensions if any
-  if (
-    lower.endsWith(".pdf") ||
-    lower.endsWith(".doc") ||
-    lower.endsWith(".docx") ||
-    lower.endsWith(".mp4") ||
-    lower.endsWith(".xls") ||
-    lower.endsWith(".xlsx") ||
-    lower.endsWith(".ppt") ||
-    lower.endsWith(".pptx") ||
-    lower.endsWith(".txt") ||
-    lower.endsWith(".csv") ||
-    lower.endsWith(".zip") ||
-    lower.includes(".pdf?") ||
-    lower.includes(".doc?") ||
-    lower.includes(".docx?")
-  ) {
-    return true;
-  }
-
-  if (lower.includes("/settings/icons") || lower.includes("settings/icons")) {
-    return true;
-  }
-
-  const forbiddenSubstrings = [
-    "/staff/",
-    "/staffs/",
-    "/student/",
-    "/students/",
-    "/profiles/",
-    "/avatars/",
-    "/press/",
-    "/pressrelease/",
-    "/settings/",
-    "/Settings/",
-    "/assets/settings/",
-    "/assets/Settings/",
-    "/review/",
-    "/reviews/",
-    "/assets/review/",
-    "/assets/Review/",
-    "/others/",
-    "/Others/",
-    "/assets/others/",
-    "/assets/Others/",
-    "/documents/",
-    "/Documents/",
-    "/assets/documents/",
-    "/assets/Documents/",
-    "/document/",
-    "/Document/",
-    "/assets/document/",
-    "/assets/Document/",
-    "admissiondocuments",
-    "others",
-    "visual_editor",
-    "visual-editor",
-    "visual editor",
-    "visualeditor",
-    "staff_photo",
-    "student_photo",
-    "staff-photo",
-    "student-photo",
-    "staff_profile",
-    "student_profile",
-    "press_release",
-    "press-release",
-    "pressrelease",
-    "press_doc",
-    "press-doc",
-    "review",
-    "review_1",
-    "review_2",
-    "review_3",
-    "logo",
-    "favicon",
-  ];
-
-  const containsForbidden = forbiddenSubstrings.some((sub) => lower.includes(sub));
-  if (containsForbidden && !lower.includes("campus") && !lower.includes("building")) {
-    return true;
-  }
-  return false;
+function isImageAssetUrl(url: string): boolean {
+  if (!url || typeof url !== "string") return false;
+  const clean = url.trim().toLowerCase().split(/[?#]/)[0];
+  if (!clean) return false;
+  if (clean.includes("/video/upload/") || clean.includes("/raw/upload/")) return false;
+  return !/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|rtf|odt|ods|zip|rar|7z|mp4|webm|mov|avi|mkv|m4v|mp3|wav|ogg|m4a|aac|flac)$/i.test(clean);
 }
 
 function cleanEventTitle(rawName?: string, fallbackType?: string): string {
@@ -289,32 +123,14 @@ function cleanEventTitle(rawName?: string, fallbackType?: string): string {
   return text(str, fallbackType || "School Event");
 }
 
-function cleanAlbumName(rawAlbum?: string, rawDir?: string, fallbackCategory?: string): string {
-  let albumStr = String(rawAlbum || "").trim();
-  if (
-    albumStr.toLowerCase() === "cloudinary album" ||
-    albumStr.toLowerCase() === "album" ||
-    albumStr.toLowerCase().startsWith("album/") ||
-    !albumStr
-  ) {
-    const dir = String(rawDir || "").trim();
-    if (dir.toLowerCase().includes("album")) {
-      const parts = dir.replace(/^[/\\]+|[/\\]+$/g, "").split(/[/\\]+/);
-      const idx = parts.findIndex((p) => p.toLowerCase() === "album");
-      if (idx !== -1 && parts[idx + 1]) {
-        albumStr = parts[idx + 1];
-      }
-    }
+function formatEventTypeLabel(rawType?: string, fallbackCategory?: string): string {
+  let str = String(rawType || "").trim();
+  if (str.includes("/")) {
+    const parts = str.split("/").map((p) => p.trim()).filter(Boolean);
+    str = parts[parts.length - 1] || str;
   }
-  if (!albumStr || albumStr.toLowerCase() === "cloudinary album" || albumStr.toLowerCase() === "album") {
-    albumStr = fallbackCategory || "Events";
-  }
-  if (albumStr.includes("/")) {
-    const parts = albumStr.split("/").map((p) => p.trim()).filter(Boolean);
-    albumStr = parts[parts.length - 1] || albumStr;
-  }
-  albumStr = albumStr.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim();
-  return (!albumStr || albumStr.toLowerCase() === "album") ? (fallbackCategory || "Events") : albumStr;
+  str = str.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim();
+  return str || fallbackCategory || "Events";
 }
 
 function mapEventTypeToCategory(rawType: unknown): Category {
@@ -379,9 +195,7 @@ export function GalleryAlbumClient({
     const rawParam =
       initialCategoryName ||
       searchParams.get("category") ||
-      searchParams.get("dir") ||
-      searchParams.get("directory") ||
-      searchParams.get("album") ||
+      searchParams.get("eventType") ||
       "";
     if (rawParam) {
       const cleaned = rawParam.replace(/^\/album\//i, "").trim();
@@ -392,87 +206,42 @@ export function GalleryAlbumClient({
     }
   }, [searchParams, initialCategoryName]);
 
-  // Fetch live API gallery items & Cloudinary resources
+  // Fetch live API gallery items
   useEffect(() => {
     let isMounted = true;
     const fetchLiveGallery = async () => {
       try {
-        const [galleryRes, cdnRes] = await Promise.all([
-          getOptionalApi<any>("/gallery?limit=500"),
-          getOptionalApi<any>("/uploads/cloudinary-resources"),
-        ]);
-
+        const galleryRes = await getOptionalApi<any>("/gallery?limit=500&isPublished=true&eventType=Album");
         const dbItems = unwrapCollection<any>(galleryRes);
-        const cdnItems = unwrapCollection<any>(cdnRes);
 
         const fetchedFromDb: AlbumImage[] = (Array.isArray(dbItems) ? dbItems : [])
-          .filter((item) => {
-            if (isStaffStudentOrPressItem(item)) return false;
-            const dir = String(item.directoryName || item.directory || "").toLowerCase().trim();
-            const alb = String(item.album || "").toLowerCase().trim();
-            const src = Array.isArray(item.fileUrl) ? item.fileUrl[0] : item.fileUrl;
-            const srcStr = String(src || "").toLowerCase();
-            return dir.includes("album") || (alb.length > 0 && alb !== "others") || srcStr.includes("/album/");
-          })
+          .filter((item) => isAllowedAlbumItem(item))
           .flatMap((item: any) => {
-            const dir = String(item.directoryName || item.directory || "").trim();
-            const cat = mapEventTypeToCategory(item.album || item.eventType || item.category || dir);
-            const albumName = cleanAlbumName(item.album, dir, cat);
-            const title = cleanEventTitle(item.eventName || item.title || albumName, cat);
+            const rawEventType = String(item.eventType || item.category || "Events").trim();
+            const cat = mapEventTypeToCategory(rawEventType);
+            const eventTypeLabel = formatEventTypeLabel(rawEventType, cat);
+            const title = cleanEventTitle(item.eventName || item.title || eventTypeLabel, cat);
             const urls = Array.isArray(item.fileUrl)
               ? item.fileUrl
               : typeof item.fileUrl === "string" && item.fileUrl.trim()
                 ? [item.fileUrl]
                 : [];
             return urls
-              .filter((u: string) => !isStaffStudentOrPressUrl(u))
+              .filter((u: string) => isImageAssetUrl(u))
               .map((u: string) => ({
                 src: u,
                 alt: title,
                 eventName: title,
+                eventType: eventTypeLabel,
                 category: cat,
-                album: albumName,
-                directory: dir || `Album/${albumName}`,
-                directoryName: dir || `Album/${albumName}`,
                 source: "database" as const,
               }));
           });
 
-        const fetchedFromCdn: AlbumImage[] = (Array.isArray(cdnItems) ? cdnItems : [])
-          .filter((item) => {
-            if (isStaffStudentOrPressItem(item)) return false;
-            const folderStr = String(item.folder || item.category || "").toLowerCase().trim();
-            const pubId = String(item.public_id || item.id || "").toLowerCase().trim();
-            return folderStr.includes("album") || pubId.includes("/album/");
-          })
-          .map((item: any) => {
-            const url = item.secure_url || item.url || item.fileUrl || "";
-            const folderStr = String(item.folder || item.category || "").trim();
-            const cat = mapEventTypeToCategory(folderStr);
-            const dir = folderStr.startsWith("/album/") || folderStr.startsWith("album/")
-              ? folderStr
-              : `/album/${folderStr.replace(/^.*?album\/?/i, "")}`;
-            const rawTitle = item.public_id ? item.public_id.split("/").pop() || "" : "";
-            const albumName = cleanAlbumName(item.folder || item.category, dir, cat);
-            const title = cleanEventTitle(rawTitle || item.title, albumName || cat);
-            return {
-              src: url,
-              alt: title,
-              category: cat,
-              album: albumName,
-              directory: dir,
-              directoryName: dir,
-              source: "cloudinary" as const,
-            };
-          })
-          .filter((img) => img.src && !isStaffStudentOrPressUrl(img.src));
-
         if (isMounted) {
           const seenKeys = new Set<string>();
           const uniqueApiList: AlbumImage[] = [];
-          // When database records exist, strictly use them to match Admin panel and prevent duplicate/unwanted cloud-datasource files!
-          const primarySource = fetchedFromDb.length > 0 ? fetchedFromDb : fetchedFromCdn;
-          for (const img of primarySource) {
+          for (const img of fetchedFromDb) {
             const key = getCanonicalAssetKey(img.src);
             if (!key || seenKeys.has(key)) continue;
             seenKeys.add(key);
@@ -493,8 +262,11 @@ export function GalleryAlbumClient({
     };
   }, []);
 
-  // Base gallery images from siteData (cloud-datasource fallback)
+  const isBackendConnected = siteData.backendConnected !== false;
+
+  // Base gallery images from static datasource (strictly offline fallback only)
   const datasourceImages = useMemo(() => {
+    if (isBackendConnected) return [];
     const rawGallery = siteData.galleryItems?.length
       ? siteData.galleryItems
       : ((home.gallery as Record<string, unknown>[])?.length
@@ -503,26 +275,20 @@ export function GalleryAlbumClient({
     const list = Array.isArray(rawGallery) ? (rawGallery as Record<string, unknown>[]) : [];
 
     const galleryMapped = list
-      .filter((item) => {
-        if (isStaffStudentOrPressItem(item)) return false;
-        const dir = String(item.directoryName || item.directory || "").toLowerCase().trim();
-        const alb = String((item as any).album || "").toLowerCase().trim();
-        return dir.includes("album") || (alb.length > 0 && alb !== "others");
-      })
+      .filter((item) => isAllowedAlbumItem(item))
       .flatMap((item) => {
-        const dir = String(item.directoryName || item.directory || "").trim();
-        const cat = mapEventTypeToCategory((item as any).album || item.eventType);
-        const albumName = cleanAlbumName((item as any).album as string, dir, cat);
-        const eventName = cleanEventTitle(item.eventName as string, albumName || cat);
+        const rawEventType = String(item.eventType || "Events").trim();
+        const cat = mapEventTypeToCategory(rawEventType);
+        const eventTypeLabel = formatEventTypeLabel(rawEventType, cat);
+        const eventName = cleanEventTitle(item.eventName as string, eventTypeLabel || cat);
         return imageUrls(item)
-          .filter((url) => !isStaffStudentOrPressUrl(url))
+          .filter((url) => isImageAssetUrl(url))
           .map((url) => ({
             src: url,
             alt: eventName,
+            eventName,
+            eventType: eventTypeLabel,
             category: cat,
-            album: albumName,
-            directory: dir || `Album/${albumName}`,
-            directoryName: dir || `Album/${albumName}`,
             source: "datasource" as const,
           }));
       });
@@ -534,134 +300,54 @@ export function GalleryAlbumClient({
       .map((file, idx) => ({
         src: imageUrl(file),
         alt: `School Banner Image ${idx + 1}`,
+        eventName: `School Banner Image ${idx + 1}`,
+        eventType: "Banners",
         category: "Banners" as Category,
-        album: "Hero Campus Banners",
-        directory: "/album/banners",
-        directoryName: "/album/banners",
         source: "datasource" as const,
       }))
-      .filter((img) => img.src && !isStaffStudentOrPressUrl(img.src));
+      .filter((img) => isImageAssetUrl(img.src));
 
     return [...galleryMapped, ...bannerMapped];
-  }, [siteData, home]);
+  }, [isBackendConnected, siteData, home]);
 
   // Combine and deduplicate images by canonical asset key
   const allImages = useMemo(() => {
-    // When API images are present, strictly use them instead of mixing in cloud-datasource fallback
-    const combined = extraApiImages.length > 0 ? extraApiImages : datasourceImages;
+    const combined = isBackendConnected
+      ? extraApiImages
+      : (extraApiImages.length > 0 ? extraApiImages : datasourceImages);
     const seen = new Set<string>();
     const uniqueList: AlbumImage[] = [];
 
     for (const img of combined) {
-      if (!img.src || isStaffStudentOrPressUrl(img.src)) continue;
+      if (!isImageAssetUrl(img.src)) continue;
       const key = getCanonicalAssetKey(img.src);
       if (!key || seen.has(key)) continue;
       seen.add(key);
       uniqueList.push(img);
     }
     return uniqueList;
-  }, [extraApiImages, datasourceImages]);
+  }, [isBackendConnected, extraApiImages, datasourceImages]);
 
   const isAlbumMode = mode === "album";
 
   // Filtered images based on mode (/gallery-album vs /gallery), active category, and search query
   const filteredImages = useMemo(() => {
     return allImages.filter((img) => {
-      const dirPath = (img.directoryName || img.directory || "").toLowerCase().trim();
-      const albumName = (img.album || "").toLowerCase().trim();
-      const altText = (img.alt || "").toLowerCase().trim();
-      const srcUrl = (img.src || "").toLowerCase().trim();
-
-      if (
-        dirPath.includes("document") ||
-        dirPath.includes("documents") ||
-        albumName.includes("document") ||
-        albumName.includes("documents") ||
-        srcUrl.includes("/documents") ||
-        srcUrl.includes("/document") ||
-        dirPath.includes("others") ||
-        albumName.includes("others") ||
-        srcUrl.includes("/others") ||
-        dirPath.includes("visual editor") ||
-        dirPath.includes("visual-editor") ||
-        dirPath.includes("visual_editor") ||
-        albumName.includes("visual editor") ||
-        albumName.includes("visual-editor") ||
-        albumName.includes("visual_editor") ||
-        altText.includes("visual editor") ||
-        altText.includes("visual-editor") ||
-        altText.includes("visual_editor") ||
-        srcUrl.includes("visual-editor") ||
-        srcUrl.includes("visual_editor") ||
-        srcUrl.includes("visual editor")
-      ) {
+      if (isAlbumMode && !CATEGORIES.some((c) => c !== "All" && c.toLowerCase() === img.category.toLowerCase())) {
         return false;
-      }
-
-      // In public web portal, strictly ONLY show images which include directory name "album" or have a valid album name
-      const isAlbumItem =
-        dirPath.includes("album") ||
-        srcUrl.includes("/album/") ||
-        srcUrl.includes("/album") ||
-        (Boolean(albumName) && !["others", "general document", "document", "documents"].includes(albumName));
-
-      if (!isAlbumItem) {
-        return false;
-      }
-
-      // On /gallery-album (mode === "album"), STRICTLY show images belonging to albums
-      if (isAlbumMode) {
-        const isForbiddenFolder =
-          dirPath.includes("/staff") ||
-          dirPath.includes("/press") ||
-          dirPath.includes("/documents") ||
-          dirPath.includes("/logos");
-
-        if (isForbiddenFolder) return false;
-
-        const isExplicitAlbum =
-          dirPath.includes("album") ||
-          srcUrl.includes("/album/") ||
-          Boolean(albumName);
-
-        const isAlbumCategory = [
-          "Campus",
-          "Events",
-          "Sports",
-          "Activities",
-          "Hostel",
-          "Arts",
-          "Infrastructure",
-          "Celebration",
-          "Academic",
-          "Achievements",
-          "Competitions",
-          "Empowerment",
-          "Partners",
-          "Awareness",
-          "Banners",
-        ].map((s) => s.toLowerCase()).includes(img.category.toLowerCase());
-
-        if (!isExplicitAlbum && !isAlbumCategory) {
-          return false;
-        }
       }
 
       const matchesCategory =
         activeCategory === "All" ||
         img.category.toLowerCase() === activeCategory.toLowerCase() ||
-        img.album.toLowerCase() === activeCategory.toLowerCase() ||
-        (img.directoryName && img.directoryName.toLowerCase().includes(activeCategory.toLowerCase())) ||
-        (img.directory && img.directory.toLowerCase().includes(activeCategory.toLowerCase()));
+        img.eventType.toLowerCase() === activeCategory.toLowerCase();
 
       const query = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !query ||
         img.alt.toLowerCase().includes(query) ||
-        img.album.toLowerCase().includes(query) ||
-        img.category.toLowerCase().includes(query) ||
-        (img.directoryName && img.directoryName.toLowerCase().includes(query)) ||
-        (img.directory && img.directory.toLowerCase().includes(query));
+        img.eventType.toLowerCase().includes(query) ||
+        img.category.toLowerCase().includes(query);
 
       return matchesCategory && matchesSearch;
     });
@@ -825,20 +511,11 @@ export function GalleryAlbumClient({
             {CATEGORIES.map((cat) => {
               const count = cat === "All"
                 ? filteredImages.length
-                : allImages.filter((i) => {
-                  if (isAlbumMode) {
-                    const dirPath = (i.directoryName || i.directory || "").toLowerCase().trim();
-                    const srcUrl = (i.src || "").toLowerCase().trim();
-                    const albName = (i.album || "").toLowerCase().trim();
-                    const isAlb = dirPath.includes("album") || srcUrl.includes("/album/") || Boolean(albName);
-                    if (!isAlb) return false;
-                  }
-                  return (
-                    i.category.toLowerCase() === cat.toLowerCase() ||
-                    i.album.toLowerCase() === cat.toLowerCase() ||
-                    (i.directoryName && i.directoryName.toLowerCase().includes(cat.toLowerCase()))
-                  );
-                }).length;
+                : allImages.filter(
+                    (i) =>
+                      i.category.toLowerCase() === cat.toLowerCase() ||
+                      i.eventType.toLowerCase() === cat.toLowerCase(),
+                  ).length;
 
               if (cat !== "All" && count === 0) return null;
               return (
@@ -890,7 +567,17 @@ export function GalleryAlbumClient({
         )}
 
         {/* Gallery Grid */}
-        {!loading && (
+        {!loading && paginatedImages.length === 0 && (
+          <div className="mt-12 rounded-2xl border border-dashed border-border bg-card/50 py-16 text-center text-muted-foreground">
+            <ImageIcon className="mx-auto mb-3 size-10 opacity-40" />
+            <p className="text-sm font-semibold text-foreground">No photos available</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              No published photos were found for this category.
+            </p>
+          </div>
+        )}
+
+        {!loading && paginatedImages.length > 0 && (
           <motion.div layout className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             <AnimatePresence mode="popLayout">
               {paginatedImages.map((img, pageIdx) => {

@@ -38,18 +38,24 @@ const STATS = [
 ];
 
 export function Stats() {
-  const stats = homeData(useSiteData())["section-2"];
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const stats = homeData(siteData)["section-2"];
   const items = Array.isArray(stats)
     ? (stats as Record<string, unknown>[])
     : [];
 
   const displayItems = items.length
     ? items
-    : STATS.map((s) => ({
-      count: `${s.value}${s.suffix}`,
-      heading: s.label,
-      "sub-heading": s.note,
-    }));
+    : isBackendConnected
+      ? []
+      : STATS.map((s) => ({
+          count: `${s.value}${s.suffix}`,
+          heading: s.label,
+          "sub-heading": s.note,
+        }));
+
+  if (isBackendConnected && displayItems.length === 0) return null;
 
   const count = displayItems.length;
   const gridClass =

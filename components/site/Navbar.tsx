@@ -133,9 +133,7 @@ export function Navbar() {
         if (!isMounted) return;
         const payload = res.data?.data ?? res.data;
         const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
-        if (list.length > 0) {
-          setDbMenuItems(buildMenuHierarchy(list) as ApiMenuItem[]);
-        }
+        setDbMenuItems(buildMenuHierarchy(list) as ApiMenuItem[]);
       })
       .catch(() => {
         /* Fallback cleanly to siteData hierarchy */
@@ -196,7 +194,9 @@ export function Navbar() {
         href: normalizeHref(text(item.redirectUrl, "/")),
         subItems: [] as NavSubItem[],
       }))
-      : NAV.map((item) => ({ ...item, subItems: [] as NavSubItem[] }));
+      : siteData.backendConnected === false
+        ? NAV.map((item) => ({ ...item, subItems: [] as NavSubItem[] }))
+        : [];
 
   const MAX_VISIBLE_NAV = 8;
   const hasNavOverflow = navigation.length > MAX_VISIBLE_NAV;
@@ -326,17 +326,24 @@ export function Navbar() {
     };
   }, [open]);
 
+  const isBackendConnected = siteData.backendConnected !== false;
   const homeIdentity = (homeData(siteData).identity as Record<string, unknown>) || {};
   const siteLogo = (siteData?.site_logo as Record<string, any>) || {};
   const headerConfig = (homeIdentity.header as Record<string, any>) || (siteData?.header as Record<string, any>) || {};
-  const rawLogoUrl = (siteLogo.logoUrl ? String(siteLogo.logoUrl).trim() : "") || (headerConfig.logoUrl ? String(headerConfig.logoUrl).trim() : "") || DEFAULT_LOGO;
-  const customLogoUrl = imageUrl(rawLogoUrl);
+  const rawLogoUrl =
+    (siteLogo.logoUrl ? String(siteLogo.logoUrl).trim() : "") ||
+    (headerConfig.logoUrl ? String(headerConfig.logoUrl).trim() : "") ||
+    (isBackendConnected ? "" : DEFAULT_LOGO);
+  const customLogoUrl = rawLogoUrl ? imageUrl(rawLogoUrl) : "";
   const isBanner = isBannerLogoUrl(rawLogoUrl);
   const logoTitle = (siteLogo.logoText ? String(siteLogo.logoText).trim() : "") || (headerConfig.logoText ? String(headerConfig.logoText).trim() : "") || "Indian Public School";
   const logoSubtitle = (siteLogo.logoSubText ? String(siteLogo.logoSubText).trim() : "") || (headerConfig.logoSubText ? String(headerConfig.logoSubText).trim() : "") || "Learn · Lead · Inspire";
 
-  const rawSecondaryLogoUrl = (siteLogo.secondaryLogoUrl ? String(siteLogo.secondaryLogoUrl).trim() : "") || (headerConfig.secondaryLogoUrl ? String(headerConfig.secondaryLogoUrl).trim() : "") || DEFAULT_SECONDARY_LOGO;
-  const secondaryLogoUrl = imageUrl(rawSecondaryLogoUrl);
+  const rawSecondaryLogoUrl =
+    (siteLogo.secondaryLogoUrl ? String(siteLogo.secondaryLogoUrl).trim() : "") ||
+    (headerConfig.secondaryLogoUrl ? String(headerConfig.secondaryLogoUrl).trim() : "") ||
+    (isBackendConnected ? "" : DEFAULT_SECONDARY_LOGO);
+  const secondaryLogoUrl = rawSecondaryLogoUrl ? imageUrl(rawSecondaryLogoUrl) : "";
   const showSecondaryLogo = siteLogo.showSecondaryLogo !== false && headerConfig.showSecondaryLogo !== false;
 
   return (
@@ -363,7 +370,7 @@ export function Navbar() {
                 alt={logoTitle || "Indian Public School"}
                 onError={(e) => {
                   const target = e.currentTarget;
-                  if (!target.dataset.triedLocal) {
+                  if (!isBackendConnected && !target.dataset.triedLocal) {
                     target.dataset.triedLocal = "true";
                     target.src = "/assets/Settings/Logos/IPSLogo.png";
                   } else {

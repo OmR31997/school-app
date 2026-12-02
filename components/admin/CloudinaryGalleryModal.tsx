@@ -341,14 +341,14 @@ export function CloudinaryGalleryModal({
       setLoading(true);
       try {
         const [galleryRes, cdnRes] = await Promise.all([
-          getOptionalApi<any>("/gallery?limit=1000&includeCdn=true"),
+          getOptionalApi<any>("/gallery?limit=500"),
           getOptionalApi<any>("/uploads/cloudinary-resources"),
         ]);
         let dbItems = unwrapCollection<any>(galleryRes);
         let cdnItems = unwrapCollection<any>(cdnRes);
 
-        // Fallback to offline collections if API fails, times out, or returns empty
-        if (!dbItems || dbItems.length === 0) {
+        // Fallback to offline collections ONLY when backend API failed / is unreachable
+        if (!galleryRes && !cdnRes) {
           try {
             const fallbackRes = await fetch("/collections/galleries.json");
             if (fallbackRes.ok) {
@@ -379,26 +379,8 @@ export function CloudinaryGalleryModal({
             if (urls.length === 0) return [];
             return urls.map((rawUrl: string, uIdx: number) => {
               const url = getAssetUrl(rawUrl);
-              const dir = item.directory || item.folder || item.eventType || item.album || item.category || "General";
-              const lowerDir = String(dir).toLowerCase();
-              const isSettingsAsset =
-                url.toLowerCase().includes("/settings/") || lowerDir.includes("settings") || item.eventType === "Settings";
-
-              const isOthersAsset =
-                lowerDir.includes("other") ||
-                lowerDir.includes("visual editor") ||
-                String(item.eventType || "").toLowerCase().includes("visual editor") ||
-                String(item.category || "").toLowerCase().includes("visual editor") ||
-                String(item.album || "").toLowerCase().includes("visual editor") ||
-                String(item.eventName || "").toLowerCase().includes("visual editor");
-
-              const category = lowerDir.includes("admission")
-                ? "AdmissionDocuments"
-                : isSettingsAsset || lowerDir.includes("settings")
-                  ? "Settings"
-                  : isOthersAsset
-                    ? "Others"
-                    : item.eventType || item.category || dir || "General";
+              const dir = item.directory || item.folder || item.category || "images";
+              const category = item.eventType || item.category || dir || "images";
 
               return createMediaItem({
                 id: item._id || item.id ? `${item._id || item.id}-${uIdx}` : `media-${idx}-${uIdx}`,
@@ -406,7 +388,6 @@ export function CloudinaryGalleryModal({
                 title:
                   item.eventName ||
                   item.title ||
-                  item.album ||
                   `Gallery Media #${idx + 1}${urls.length > 1 ? ` (${uIdx + 1})` : ""}`,
                 category,
                 directory: dir,
@@ -462,38 +443,8 @@ export function CloudinaryGalleryModal({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const isIconsCategory = activeCategory === "Icons" || activeCategory === "Settings/Icons";
-      const isLogosCategory = activeCategory === "Logos" || activeCategory === "Settings/Logos";
-      const isSettingsCategory =
-        activeCategory && (activeCategory.toLowerCase().includes("setting") || activeCategory === "Settings");
-      const isOthersCategory =
-        activeCategory === "Others" || activeCategory.toLowerCase() === "others";
-
-      formData.append(
-        "album",
-        isIconsCategory || isLogosCategory || isSettingsCategory
-          ? "Settings"
-          : activeCategory === "AdmissionDocuments"
-            ? "Admission"
-            : isOthersCategory || activeCategory === "All"
-              ? "Others"
-              : activeCategory
-      );
       if (activeCategory && activeCategory !== "All") {
-        formData.append(
-          "folder",
-          isIconsCategory
-            ? "Settings/Icons"
-            : isLogosCategory
-              ? "Settings/Logos"
-              : isSettingsCategory
-                ? "Settings/Home"
-                : activeCategory === "AdmissionDocuments"
-                  ? "Documents/Admission"
-                  : activeCategory === "Others"
-                    ? "Others"
-                    : activeCategory
-        );
+        formData.append("eventType", activeCategory);
       }
 
       const token =
@@ -545,22 +496,16 @@ export function CloudinaryGalleryModal({
       if (!rawReturnUrl) throw new Error("No URL returned from server upload.");
       const url = getAssetUrl(rawReturnUrl);
 
-      const isOthersChosen = isOthersCategory || activeCategory === "All";
-      const chosenCategory = isOthersChosen ? "Others" : activeCategory;
-      const chosenDir =
-        activeCategory === "AdmissionDocuments"
-          ? "Documents/Admission"
-          : isOthersChosen
-            ? "Others"
-            : activeCategory;
+      const resolvedDir = data?.directory || "images";
+      const chosenCategory = activeCategory !== "All" ? activeCategory : resolvedDir;
 
       const newItem = createMediaItem({
-        id: `upload-${Date.now()}`,
+        id: data?.key || `upload-${Date.now()}`,
         url,
         title: file.name.replace(/\.[^/.]+$/, ""),
         category: chosenCategory,
-        directory: chosenDir,
-        source: "database",
+        directory: resolvedDir,
+        source: "cloudinary",
       });
 
       setMediaList((prev) => {
@@ -600,12 +545,11 @@ export function CloudinaryGalleryModal({
     const categoryMap = new Map<string, string>(); // lowerCaseKey -> cleanCategoryKey
 
     categoryMap.set("all", "All");
-    categoryMap.set("settings", "Settings");
-    categoryMap.set("icons", "Icons");
-    categoryMap.set("logos", "Logos");
-    categoryMap.set("student", "Student");
-    categoryMap.set("staff", "Staff");
-    categoryMap.set("admissiondocuments", "AdmissionDocuments");
+    categoryMap.set("images", "Images");
+    categoryMap.set("pdfs", "PDFs");
+    categoryMap.set("videos", "Videos");
+    categoryMap.set("audios", "Audios");
+    categoryMap.set("documents", "Documents");
     categoryMap.set("others", "Others");
 
     mediaList.forEach((m) => {
@@ -641,48 +585,13 @@ export function CloudinaryGalleryModal({
 
       if (activeCategory === "All") return true;
 
-      if (activeCategory === "Videos") return m.fileType === "video";
-      if (activeCategory === "Documents") return m.fileType === "document";
-      if (activeCategory === "Audio") return m.fileType === "audio";
-      if (activeCategory === "Images") return m.fileType === "image";
-
       const activeNorm = normalizeCategoryKey(activeCategory).toLowerCase();
-
-      if (activeNorm === "student") {
-        return (
-          m.category.toLowerCase().includes("student") ||
-          (m.directory && m.directory.toLowerCase().includes("student")) ||
-          m.url.toLowerCase().includes("student")
-        );
-      }
-
-      if (activeNorm === "staff") {
-        return (
-          m.category.toLowerCase().includes("staff") ||
-          (m.directory && m.directory.toLowerCase().includes("staff")) ||
-          m.url.toLowerCase().includes("staff")
-        );
-      }
-
-      if (activeNorm === "admissiondocuments") {
-        return (
-          m.category.toLowerCase().includes("admissiondocuments") ||
-          (m.directory && m.directory.toLowerCase().includes("admissiondocuments")) ||
-          m.url.toLowerCase().includes("admissiondocuments")
-        );
-      }
-
-      if (activeNorm === "others") {
-        return (
-          m.category.toLowerCase().includes("other") ||
-          (m.directory && m.directory.toLowerCase().includes("other")) ||
-          m.url.toLowerCase().includes("other") ||
-          m.category.toLowerCase().includes("visual editor") ||
-          (m.directory && m.directory.toLowerCase().includes("visual editor")) ||
-          m.url.toLowerCase().includes("visual-editor") ||
-          m.url.toLowerCase().includes("visual_editor")
-        );
-      }
+      if (activeNorm === "images") return m.fileType === "image";
+      if (activeNorm === "pdfs") return m.isPdf || m.normalizedDirectory.toLowerCase() === "pdfs";
+      if (activeNorm === "videos") return m.fileType === "video";
+      if (activeNorm === "audios" || activeNorm === "audio") return m.fileType === "audio";
+      if (activeNorm === "documents") return (m.fileType === "document" && !m.isPdf) || m.normalizedDirectory.toLowerCase() === "documents";
+      if (activeNorm === "others") return m.normalizedDirectory.toLowerCase() === "others" || m.normalizedCategory.toLowerCase() === "others";
 
       const catNorm = m.normalizedCategory.toLowerCase();
       const dirNorm = m.normalizedDirectory.toLowerCase();
@@ -765,7 +674,11 @@ export function CloudinaryGalleryModal({
         const headers: Record<string, string> = {};
         if (token) headers["Authorization"] = `Bearer ${token}`;
 
-        await http.delete(`${API_URL}/gallery/${encodeURIComponent(cleanId)}`, { headers });
+        if (item.source === "cloudinary") {
+          await http.delete(`${API_URL}/uploads/${encodeURIComponent(item.url)}`, { headers });
+        } else {
+          await http.delete(`${API_URL}/gallery/${encodeURIComponent(cleanId)}`, { headers });
+        }
         setMediaList((prev) => prev.filter((m) => m.url !== item.url && m.id !== item.id));
         if (selectedUrl === item.url) {
           setSelectedUrl("");
@@ -877,7 +790,14 @@ export function CloudinaryGalleryModal({
           </div>
           {categories.map((cat) => {
             const isSelected = activeCategory.toLowerCase() === cat.toLowerCase();
-            const isSpecial = cat === "All" || cat === "Videos" || cat === "Documents" || cat === "Audio" || cat === "Images";
+            const isSpecial =
+              cat === "All" ||
+              cat === "Images" ||
+              cat === "PDFs" ||
+              cat === "Videos" ||
+              cat === "Audios" ||
+              cat === "Documents" ||
+              cat === "Others";
             const displayLabel = isSpecial ? cat : formatCategoryDisplay(cat);
 
             return (

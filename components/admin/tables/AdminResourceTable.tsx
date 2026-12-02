@@ -353,40 +353,41 @@ export const RESOURCE_FILTERS: Record<string, { label: string; key: string; opti
     { label: "Status", key: "status", options: ["All", "New", "In Progress", "Contacted", "Resolved", "Closed"] },
   ],
   gallery: [
+    { label: "Status", key: "isPublished", options: ["All", "Published", "Draft"] },
     {
-      label: "Directory",
-      key: "directory",
+      label: "Event Type",
+      key: "eventType",
       options: [
         "All",
         "Album",
-        "Album/Events",
-        "Album/Campus",
-        "Album/Sports",
-        "Album/Activities",
-        "Album/Hostel",
-        "Album/Arts",
-        "Album/Infrastructure",
-        "Album/Celebration",
-        "Album/Academic",
-        "Album/Achievements",
-        "Album/Competitions",
-        "Album/Empowerment",
-        "Album/Partners",
-        "Album/Awareness",
-        "Album/General",
-        "PressRelease",
-        "Settings/Logos",
-        "Settings/Home",
-        "Settings/Icons",
-        "Documents/General",
-        "Documents/Admission",
+        "Events",
+        "Campus",
+        "Sports",
+        "Activities",
+        "Hostel",
+        "Arts",
+        "Infrastructure",
+        "Celebration",
+        "Academic",
+        "Achievements",
+        "Competitions",
+        "Empowerment",
+        "Partners",
+        "Awareness",
+        "Banners",
+        "General",
         "Student",
         "Staff",
+        "News",
+        "PressRelease",
+        "Settings",
+        "PDFs",
         "Videos",
+        "Audios",
+        "Documents",
         "Others",
       ],
     },
-    { label: "Event Type", key: "eventType", options: ["All", "Events", "Campus", "Sports", "Activities", "Hostel", "Arts", "Infrastructure", "Celebration", "Academic", "Achievements", "Competitions", "Empowerment", "Partners", "Awareness", "General", "Documents", "Settings", "Home", "Logos", "Icons", "Student", "Staff", "Videos", "Others"] },
   ],
   users: [
     { label: "Status", key: "status", options: ["All", "ACTIVE", "INACTIVE", "SUSPENDED"] },
@@ -733,8 +734,8 @@ export function HeaderFooterSettingsCard({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("album", "Settings");
-      formData.append("folder", "Settings/Logos");
+      formData.append("eventType", "Settings");
+      formData.append("folder", "Settings");
 
       setUploadStatus((prev) => ({
         ...prev,

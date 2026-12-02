@@ -372,7 +372,7 @@ export function HomeLayoutEditorModal({
   }, [datasource]);
   const popupImage = currentPopupBanner.imageUrl
     ? getAssetUrl(currentPopupBanner.imageUrl)
-    : DEFAULT_POPUP_IMAGE;
+    : "";
 
   const homeObj = useMemo(() => {
     return datasource?.home?.[0] || {};
@@ -386,7 +386,7 @@ export function HomeLayoutEditorModal({
     setJsonText(JSON.stringify(updatedDs, null, 2));
   };
 
-  const uploadImage = async (file: File, album = "Home", folder?: string): Promise<string> => {
+  const uploadImage = async (file: File, eventType = "Home", folder?: string): Promise<string> => {
     setUploading(true);
     setUploadError("");
 
@@ -407,7 +407,7 @@ export function HomeLayoutEditorModal({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("album", album);
+      formData.append("eventType", eventType);
       if (folder) {
         formData.append("folder", folder);
       }
@@ -4048,10 +4048,12 @@ export function HomeLayoutEditorModal({
             </div>
 
             {/* Backdrop mock web content */}
-            <div
-              className="fixed inset-0 pointer-events-none opacity-30 bg-cover bg-center filter blur-xs"
-              style={{ backgroundImage: `url(${popupImage})` }}
-            />
+            {popupImage ? (
+              <div
+                className="fixed inset-0 pointer-events-none opacity-30 bg-cover bg-center filter blur-xs"
+                style={{ backgroundImage: `url(${popupImage})` }}
+              />
+            ) : null}
 
             {/* Live Popup Banner Preview Component using exact popup code */}
             <div className="relative z-[1005] w-full max-w-5xl flex items-center justify-center my-auto">
@@ -4066,15 +4068,15 @@ export function HomeLayoutEditorModal({
                     <i className="bi bi-x-lg text-xs" />
                   </button>
                   <div className="w-full md:w-1/2 h-[42vh] sm:h-[48vh] md:h-full shrink-0 rounded-xl sm:rounded-2xl overflow-hidden bg-slate-950/80 border border-blue-400/30 flex items-center justify-center p-2">
-                    <img
-                      src={popupImage}
-                      alt="Preview"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = DEFAULT_POPUP_IMAGE;
-                      }}
-                      className="w-full h-full object-contain drop-shadow-xl"
-                    />
+                    {popupImage ? (
+                      <img
+                        src={popupImage}
+                        alt="Preview"
+                        className="w-full h-full object-contain drop-shadow-xl"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">No Pop-Up image set</span>
+                    )}
                   </div>
                   <div className="w-full md:w-1/2 flex flex-col justify-center space-y-3 sm:space-y-4 px-1 py-1 md:py-0 overflow-y-auto md:overflow-visible shrink-0 md:shrink">
                     <span className="text-[10px] sm:text-xs font-black tracking-[0.25em] text-blue-400">ENQUIRY</span>
@@ -4090,15 +4092,15 @@ export function HomeLayoutEditorModal({
               {currentPopupBanner.bannerStyle === "concept2" && (
                 <div className="relative w-[92vw] sm:w-[88vw] max-w-5xl h-[88vh] md:h-[80vh] max-h-[92vh] bg-[#051326] text-white rounded-2xl sm:rounded-3xl border border-blue-400/30 shadow-2xl overflow-y-auto md:overflow-hidden flex flex-col md:flex-row items-stretch">
                   <div className="w-full md:w-1/2 h-[42vh] sm:h-[48vh] md:h-full bg-slate-950 flex items-center justify-center p-3 shrink-0 border-b md:border-b-0 md:border-r border-blue-900/50">
-                    <img
-                      src={popupImage}
-                      alt="Preview"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = DEFAULT_POPUP_IMAGE;
-                      }}
-                      className="w-full h-full object-contain"
-                    />
+                    {popupImage ? (
+                      <img
+                        src={popupImage}
+                        alt="Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">No Pop-Up image set</span>
+                    )}
                   </div>
                   <div className="w-full md:w-1/2 p-5 sm:p-8 bg-[#07162c] flex flex-col justify-center items-center text-center space-y-4 overflow-y-auto flex-1">
                     <div className="space-y-1 max-w-sm sm:max-w-md mx-auto">
@@ -4119,15 +4121,15 @@ export function HomeLayoutEditorModal({
                 <div className="relative w-[92vw] sm:w-[88vw] max-w-5xl h-[90vh] md:h-[80vh] max-h-[92vh] bg-[#06142a] text-white rounded-2xl sm:rounded-3xl border border-blue-400/40 shadow-2xl overflow-y-auto md:overflow-hidden flex flex-col md:flex-row items-stretch">
                   <button onClick={() => setShowLivePopUpPreview(false)} className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 size-8 sm:size-9 rounded-full bg-slate-900 text-white flex items-center justify-center border border-white/20"><i className="bi bi-x-lg text-xs" /></button>
                   <div className="w-full md:w-1/2 h-[32vh] sm:h-[40vh] md:h-full bg-slate-950 flex items-center justify-center p-2 overflow-hidden border-b md:border-b-0 md:border-r border-blue-900/50 shrink-0">
-                    <img
-                      src={popupImage}
-                      alt="Preview"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = DEFAULT_POPUP_IMAGE;
-                      }}
-                      className="w-full h-full object-contain"
-                    />
+                    {popupImage ? (
+                      <img
+                        src={popupImage}
+                        alt="Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">No Pop-Up image set</span>
+                    )}
                   </div>
                   <div className="w-full md:w-1/2 p-4 sm:p-6 md:p-8 bg-[#091b38] flex flex-col justify-start md:justify-center overflow-y-auto flex-1 h-auto md:h-full pb-6">
                     <h2 className="text-lg sm:text-xl md:text-2xl font-black text-white leading-tight">{currentPopupBanner.title || "Enquiry"}</h2>
@@ -4144,15 +4146,15 @@ export function HomeLayoutEditorModal({
                 <div className="relative w-[92vw] sm:w-[88vw] max-w-5xl h-[88vh] md:h-[80vh] max-h-[92vh] bg-gradient-to-br from-[#060c22] via-[#091536] to-[#040817] text-white rounded-2xl sm:rounded-[32px] p-4 sm:p-6 md:p-9 border-2 border-amber-400/80 shadow-[0_0_55px_rgba(251,191,36,0.4)] backdrop-blur-2xl flex flex-col md:flex-row items-stretch gap-4 sm:gap-8 overflow-y-auto md:overflow-hidden">
                   <button onClick={() => setShowLivePopUpPreview(false)} className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 size-9 sm:size-10 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400 flex items-center justify-center"><i className="bi bi-x-lg text-xs sm:text-sm" /></button>
                   <div className="w-full md:w-1/2 h-[42vh] sm:h-[48vh] md:h-full rounded-xl sm:rounded-2xl border-2 border-amber-400/40 bg-slate-950 overflow-hidden flex items-center justify-center p-2 shadow-2xl shrink-0">
-                    <img
-                      src={popupImage}
-                      alt="Preview"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = DEFAULT_POPUP_IMAGE;
-                      }}
-                      className="w-full h-full object-contain"
-                    />
+                    {popupImage ? (
+                      <img
+                        src={popupImage}
+                        alt="Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">No Pop-Up image set</span>
+                    )}
                   </div>
                   <div className="w-full md:w-1/2 flex flex-col justify-center space-y-3 sm:space-y-4 px-1 py-1 md:py-0 overflow-y-auto md:overflow-visible shrink-0 md:shrink">
                     <div className="flex items-center gap-2 sm:gap-3">
@@ -4171,15 +4173,15 @@ export function HomeLayoutEditorModal({
               {(currentPopupBanner.bannerStyle === "card" || currentPopupBanner.bannerStyle === "full-bleed" || currentPopupBanner.bannerStyle === "side-by-side") && (
                 <div className="relative w-[92vw] sm:w-[88vw] max-w-5xl h-[88vh] md:h-[80vh] max-h-[90vh] bg-slate-950 text-white rounded-2xl sm:rounded-3xl border border-white/20 shadow-2xl flex flex-col justify-between overflow-hidden">
                   <div className="w-full flex-1 min-h-0 bg-slate-950 flex items-center justify-center p-2 sm:p-3 overflow-hidden">
-                    <img
-                      src={popupImage}
-                      alt="Preview"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = DEFAULT_POPUP_IMAGE;
-                      }}
-                      className="w-full h-full object-contain"
-                    />
+                    {popupImage ? (
+                      <img
+                        src={popupImage}
+                        alt="Preview"
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">No Pop-Up image set</span>
+                    )}
                   </div>
                   <div className="shrink-0 bg-slate-900/95 border-t border-slate-800 px-3.5 py-2.5 sm:px-5 sm:py-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
                     <div>

@@ -81,7 +81,7 @@ export function FrameStudioModal({
         try {
           const formData = new FormData();
           formData.append("file", file);
-          formData.append("album", "FrameStudio");
+          formData.append("eventType", "FrameStudio");
 
           const res = await http.post(`${API_URL}/uploads`, formData, {
             headers: {

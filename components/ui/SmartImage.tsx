@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { cn, getAssetUrl } from "@/lib/utils";
 import { DEFAULT_HERO_IMAGE } from "@/lib/site-data";
+import { useSiteData } from "@/components/site/SiteDataProvider";
 
 export interface SmartImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   fallbackSrc?: string;
@@ -17,15 +18,21 @@ export function SmartImage({
   alt = "",
   className,
   containerClassName,
-  fallbackSrc = DEFAULT_HERO_IMAGE,
+  fallbackSrc,
   skeletonClassName,
   showSkeleton = true,
   onLoad,
   onError,
   ...props
 }: SmartImageProps & { containerClassName?: string }) {
+  const siteData = useSiteData();
+  const resolvedFallbackSrc =
+    fallbackSrc !== undefined
+      ? fallbackSrc
+      : (siteData?.backendConnected === false ? DEFAULT_HERO_IMAGE : "");
+
   const resolveSrc = (source?: string | object): string => {
-    if (!source) return fallbackSrc;
+    if (!source) return resolvedFallbackSrc;
     let s = "";
     if (typeof source === "string") s = source;
     else if (typeof source === "object" && "src" in source && typeof (source as { src: string }).src === "string") {
@@ -33,7 +40,7 @@ export function SmartImage({
     } else {
       s = String(source);
     }
-    return getAssetUrl(s) || s || fallbackSrc;
+    return getAssetUrl(s) || s || resolvedFallbackSrc;
   };
 
   const initialSrc = resolveSrc(src);
@@ -46,14 +53,14 @@ export function SmartImage({
     setIsLoaded(false);
     setHasError(false);
     setCurrentSrc(resolveSrc(src));
-  }, [src, fallbackSrc]);
+  }, [src, resolvedFallbackSrc]);
 
   useEffect(() => {
     if (imgRef.current && imgRef.current.complete) {
       if (imgRef.current.naturalWidth === 0) {
-        if (!hasError && currentSrc !== fallbackSrc) {
+        if (!hasError && resolvedFallbackSrc && currentSrc !== resolvedFallbackSrc) {
           setHasError(true);
-          setCurrentSrc(fallbackSrc);
+          setCurrentSrc(resolvedFallbackSrc);
         } else {
           setIsLoaded(true);
         }
@@ -61,7 +68,7 @@ export function SmartImage({
         setIsLoaded(true);
       }
     }
-  }, [currentSrc, fallbackSrc, hasError]);
+  }, [currentSrc, resolvedFallbackSrc, hasError]);
 
   const handleLoad = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     setIsLoaded(true);
@@ -69,9 +76,9 @@ export function SmartImage({
   };
 
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    if (!hasError && currentSrc !== fallbackSrc) {
+    if (!hasError && resolvedFallbackSrc && currentSrc !== resolvedFallbackSrc) {
       setHasError(true);
-      setCurrentSrc(fallbackSrc);
+      setCurrentSrc(resolvedFallbackSrc);
     } else {
       setIsLoaded(true);
     }

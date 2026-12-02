@@ -260,7 +260,7 @@ export async function getSiteData(): Promise<SiteData> {
     };
   }
 
-  // Backend IS attached -> attempt to load live data, with graceful fallback to @/data if calls fail or time out
+  // Backend IS connected -> load strictly from live DB / API (never mix in static @/data fallbacks)
   const [
     siteResponse,
     newsResponse,
@@ -270,20 +270,16 @@ export async function getSiteData(): Promise<SiteData> {
   ] = await Promise.all([
     getOptionalApi<SiteData | { value?: SiteData; _doc?: { value?: SiteData } }>("/school-settings/datasource"),
     getOptionalApi<SiteRecord[] | PaginatedData<SiteRecord>>("/news", { limit: 50, page: 1, sortOrder: "desc", status: "Active" }),
-    getOptionalApi<SiteRecord[] | PaginatedData<SiteRecord>>("/gallery", { limit: 500, page: 1, sortOrder: "desc" }),
+    getOptionalApi<SiteRecord[] | PaginatedData<SiteRecord>>("/gallery", { limit: 500, page: 1, sortOrder: "desc", isPublished: "true", eventType: "Album" }),
     getOptionalApi<SiteRecord[] | PaginatedData<SiteRecord>>("/reviews", { limit: 50, page: 1, sortOrder: "desc", isApproved: "true" }),
     getOptionalApi<SiteRecord[] | PaginatedData<SiteRecord>>("/menu-items", { publishedOnly: "true" }),
   ]);
 
   const rawSite = siteResponse ? unwrapSetting<SiteData>(siteResponse) : null;
-  const siteData = (rawSite && Object.keys(rawSite).length > 0)
-    ? rawSite
-    : (staticSchoolSettings as unknown as SiteData);
+  const siteData: SiteData = rawSite && typeof rawSite === "object" ? rawSite : ({} as SiteData);
 
   const apiNews = unwrapCollection(newsResponse);
-  const rawNews = apiNews.length > 0
-    ? apiNews
-    : (staticNews.length > 0 ? (staticNews as SiteRecord[]) : (siteData.news || []));
+  const rawNews = newsResponse ? apiNews : [];
   const finalNews = rawNews.filter((item: any) => {
     if (!item) return false;
     const s = String(item.status || "").trim().toLowerCase();
@@ -293,28 +289,18 @@ export async function getSiteData(): Promise<SiteData> {
   });
 
   const apiGallery = unwrapCollection(galleryResponse);
-  const finalGallery = apiGallery.length > 0
-    ? apiGallery
-    : (staticGalleryItems.length > 0 ? (staticGalleryItems as SiteRecord[]) : (siteData.gallery || []));
+  const finalGallery = galleryResponse ? apiGallery : [];
 
   const apiReviews = unwrapCollection(reviewsResponse);
-  const finalReviews = apiReviews.length > 0
-    ? apiReviews
-    : (staticReviews.length > 0 ? (staticReviews as SiteRecord[]) : (siteData.reviews || []));
+  const finalReviews = reviewsResponse ? apiReviews : [];
 
   const apiMenuItems = unwrapCollection(menuItemsResponse);
-  const menuList = apiMenuItems.length > 0
-    ? apiMenuItems
-    : (Array.isArray(siteData.menuitems) && siteData.menuitems.length > 0
-        ? siteData.menuitems
-        : (staticMenuItems as SiteRecord[]));
+  const menuList = menuItemsResponse ? apiMenuItems : [];
   const finalMenuItems = buildMenuHierarchy(menuList as SiteRecord[]);
 
   const siteLogoFromDb = siteData.site_logo;
 
-  const homeList = (Array.isArray(siteData.home) && siteData.home.length > 0)
-    ? siteData.home
-    : (staticSchoolSettings.home || []);
+  const homeList = Array.isArray(siteData.home) ? siteData.home : [];
   const updatedHome = homeList.map((item, idx) => {
     if (idx === 0 && siteLogoFromDb) {
       const currentIdentity = (item.identity as Record<string, unknown>) || {};
@@ -344,7 +330,7 @@ export async function getSiteData(): Promise<SiteData> {
 
   return {
     ...siteData,
-    backendConnected: Boolean(siteResponse),
+    backendConnected: true,
     developer: (siteData.developer as DeveloperSetting) || {
       name: "EZ Softech",
       url: "https://ezsoftapp.in",
@@ -876,6 +862,7 @@ export function getWhatsAppConfig(siteData?: SiteData | null): Required<WhatsApp
 }
 
 export function getPopupBannerConfig(siteData?: SiteData | null): Required<PopupBannerSetting> {
+  const isOnline = siteData?.backendConnected !== false;
   const home = siteData?.home?.[0] as SiteRecord | undefined;
   const identityObj = (home?.identity as SiteRecord | undefined) ?? {};
   const pb = {
@@ -883,13 +870,15 @@ export function getPopupBannerConfig(siteData?: SiteData | null): Required<Popup
     ...((identityObj?.popupBanner as PopupBannerSetting | undefined) ?? {}),
   };
 
-  const enabled = pb.enabled !== false;
+  const enabled = isOnline ? pb.enabled === true || (pb.enabled !== false && Boolean(text(pb.imageUrl).trim())) : pb.enabled !== false;
   const delaySeconds = typeof pb.delaySeconds === "number" ? pb.delaySeconds : (Number(pb.delaySeconds) || 1);
-  let rawImageUrl = pb.imageUrl !== undefined && text(pb.imageUrl).trim() !== "" ? text(pb.imageUrl).trim() : "/assets/Settings/Home/Hero-2.png";
-  if (!rawImageUrl.trim()) {
-    rawImageUrl = "/assets/Settings/Home/Hero-5.png";
-  }
-  const resolvedImageUrl = imageUrl(rawImageUrl) || getAssetUrl(rawImageUrl) || rawImageUrl || "/assets/Settings/Home/Hero-2.png";
+  const rawDbImage = text(pb.imageUrl).trim();
+  const rawImageUrl = isOnline
+    ? rawDbImage
+    : (rawDbImage || DEFAULT_ASSETS.popupImage);
+  const resolvedImageUrl = rawImageUrl
+    ? (imageUrl(rawImageUrl) || getAssetUrl(rawImageUrl) || rawImageUrl)
+    : "";
   const showTitle = pb.showTitle !== false;
   const rawTitle = pb.title !== undefined ? text(pb.title).trim() : "";
   const title = showTitle ? (rawTitle !== "" ? rawTitle : "Enquiry") : "";

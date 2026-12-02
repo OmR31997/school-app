@@ -17,16 +17,24 @@ import {
 import { useSiteData } from "@/components/site/SiteDataProvider";
 
 export function About() {
-  const siteHome = homeData(useSiteData());
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const siteHome = homeData(siteData);
   const section = firstSection(siteHome, "section-1");
   const secVid = firstSection(siteHome, "section-video");
   const sec8 = firstSection(siteHome, "section-8");
 
-  const configuredUrl = text(secVid.videoUrl || sec8.videoUrl);
-  const videoRaw = (configuredUrl && configuredUrl.trim().length > 0 && configuredUrl !== "/IPSIntroVideo.mp4" && configuredUrl !== "/Videos/IPSIntroVideo.mp4" && !configuredUrl.includes("v1789299171"))
+  const configuredUrl = text(secVid.videoUrl || sec8.videoUrl).trim();
+  const hasValidConfiguredUrl = Boolean(
+    configuredUrl &&
+      configuredUrl !== "/IPSIntroVideo.mp4" &&
+      configuredUrl !== "/Videos/IPSIntroVideo.mp4" &&
+      !configuredUrl.includes("v1789299171")
+  );
+  const videoRaw = isBackendConnected
     ? configuredUrl
-    : DEFAULT_INTRO_VIDEO;
-  const videoSource = imageUrl(videoRaw);
+    : (hasValidConfiguredUrl ? configuredUrl : DEFAULT_INTRO_VIDEO);
+  const videoSource = videoRaw ? imageUrl(videoRaw) : "";
 
   const videoTitle = text(
     secVid.title || secVid.heading || sec8.videoTitle,
@@ -46,22 +54,24 @@ export function About() {
         icoUrl: text(card?.icoUrl),
         icon: i === 0 ? Target : Compass,
       }))
-    : [
-        {
-          heading: "Our Mission",
-          description: "To nurture curious, compassionate learners through excellent teaching, strong values and real opportunity for every child.",
-          redirectUrl: "",
-          icoUrl: "",
-          icon: Target,
-        },
-        {
-          heading: "Our Vision",
-          description: "To be a school where academic excellence, character and creativity grow together — preparing students for a changing world.",
-          redirectUrl: "",
-          icoUrl: "",
-          icon: Compass,
-        },
-      ];
+    : isBackendConnected
+      ? []
+      : [
+          {
+            heading: "Our Mission",
+            description: "To nurture curious, compassionate learners through excellent teaching, strong values and real opportunity for every child.",
+            redirectUrl: "",
+            icoUrl: "",
+            icon: Target,
+          },
+          {
+            heading: "Our Vision",
+            description: "To be a school where academic excellence, character and creativity grow together — preparing students for a changing world.",
+            redirectUrl: "",
+            icoUrl: "",
+            icon: Compass,
+          },
+        ];
 
   const btnLinkObj = section.btnLinkText as Record<string, unknown> | undefined;
   const isBtnEnabled = btnLinkObj ? btnLinkObj.show !== false : true;
@@ -93,28 +103,30 @@ export function About() {
               </div>
             </Reveal>
 
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border bg-card shadow-lift"
-            >
-              <UniversalMedia
-                src={videoSource}
-                type="video"
-                alt={videoTitle}
-                title={videoTitle}
-                autoPlay={typeof secVid.autoPlay === "boolean" ? secVid.autoPlay : true}
-                muted={typeof secVid.muted === "boolean" ? secVid.muted : true}
-                loop={typeof secVid.loop === "boolean" ? secVid.loop : true}
-                controls={typeof secVid.controls === "boolean" ? secVid.controls : true}
-                aspectRatio="video"
-                objectFit="cover"
-                className="w-full h-full object-cover"
-                containerClassName="w-full aspect-video overflow-hidden border-0 shadow-none bg-black"
-              />
-            </motion.div>
+            {videoSource ? (
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border bg-card shadow-lift"
+              >
+                <UniversalMedia
+                  src={videoSource}
+                  type="video"
+                  alt={videoTitle}
+                  title={videoTitle}
+                  autoPlay={typeof secVid.autoPlay === "boolean" ? secVid.autoPlay : true}
+                  muted={typeof secVid.muted === "boolean" ? secVid.muted : true}
+                  loop={typeof secVid.loop === "boolean" ? secVid.loop : true}
+                  controls={typeof secVid.controls === "boolean" ? secVid.controls : true}
+                  aspectRatio="video"
+                  objectFit="cover"
+                  className="w-full h-full object-cover"
+                  containerClassName="w-full aspect-video overflow-hidden border-0 shadow-none bg-black"
+                />
+              </motion.div>
+            ) : null}
           </div>
 
           {/* Right Column: About Heading, Story, Mission/Vision Cards & CTA Button */}
@@ -144,11 +156,11 @@ export function About() {
                     {desc}
                   </p>
                 ))
-              ) : (
+              ) : !isBackendConnected ? (
                 <p className="mt-3 text-xs sm:text-sm font-sans font-normal leading-relaxed text-muted-foreground">
                   Indian Public School is a co-educational CBSE school where academic rigour meets genuine care. Our classrooms are designed for enquiry rather than repetition, and our teachers know every child by name, strength and ambition.
                 </p>
-              )}
+              ) : null}
             </Reveal>
 
             {/* Mission & Vision Cards inside Right Column with Design System Tokens */}

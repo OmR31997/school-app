@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { DOMAIN } from "@/lib/config";
+import { checkBackendHealth, getOptionalApi, unwrapCollection, unwrapSetting } from "@/lib/api-client";
 import { staticSchoolSettings as schoolsettings } from "@/data/school-settings";
 import { staticPages as pagesCollection } from "@/data/pages";
 
@@ -42,8 +43,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/press-release", priority: 0.75, changeFrequency: "weekly" },
   ];
 
-  const dynamicRoutesSet = extractInternalRoutes(schoolsettings);
-  extractInternalRoutes(pagesCollection, dynamicRoutesSet);
+  const isBackendOnline = await checkBackendHealth();
+  let dynamicRoutesSet = new Set<string>();
+
+  if (isBackendOnline) {
+    const [siteRes, pagesRes] = await Promise.all([
+      getOptionalApi<Record<string, unknown>>("/school-settings/datasource"),
+      getOptionalApi<Record<string, unknown>[]>("/pages", { limit: 500, isPublished: "true" }),
+    ]);
+    const liveSettings = siteRes ? unwrapSetting<Record<string, unknown>>(siteRes as any) : {};
+    const livePages = unwrapCollection<Record<string, unknown>>(pagesRes as any);
+    dynamicRoutesSet = extractInternalRoutes(liveSettings);
+    extractInternalRoutes(livePages, dynamicRoutesSet);
+  } else {
+    dynamicRoutesSet = extractInternalRoutes(schoolsettings);
+    extractInternalRoutes(pagesCollection, dynamicRoutesSet);
+  }
 
   // Add default core dynamic pages if not already extracted
   const corePages = [

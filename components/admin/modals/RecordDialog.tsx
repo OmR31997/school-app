@@ -77,9 +77,6 @@ export function RecordDialog({
       if (resource.key === "school-settings" && key === "value" && typeof val === "object" && val !== null) {
         val = JSON.stringify(val, null, 2);
       }
-      if (resource.key === "gallery" && key === "directory" && !val) {
-        val = "Album/Events";
-      }
       if (resource.key === "gallery" && key === "eventType" && !val) {
         val = "Events";
       }
@@ -176,6 +173,32 @@ export function RecordDialog({
       previewUrl: file.type.startsWith("image/") ? URL.createObjectURL(file) : "",
     }));
 
+    if (isGalleryResource && field === "fileUrl") {
+      const firstFile = files[0];
+      const nameLower = firstFile.name.toLowerCase();
+      const mimeLower = (firstFile.type || "").toLowerCase();
+      const currentEvt = String(values.eventType || "").trim();
+      const autoSwitchable = ["", "Events", "General", "PDFs", "Videos", "Audios", "Documents", "Others"];
+
+      if (autoSwitchable.includes(currentEvt)) {
+        if (mimeLower === "application/pdf" || nameLower.endsWith(".pdf")) {
+          setValue("eventType", "PDFs");
+        } else if (mimeLower.startsWith("video/") || /\.(mp4|webm|mov|avi|mkv|m4v|wmv|flv|3gp|ogv)$/i.test(nameLower)) {
+          setValue("eventType", "Videos");
+        } else if (mimeLower.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|aac|flac|wma|opus)$/i.test(nameLower)) {
+          setValue("eventType", "Audios");
+        } else if (/\.(doc|docx|xls|xlsx|ppt|pptx|txt|csv|rtf|odt|ods)$/i.test(nameLower)) {
+          setValue("eventType", "Documents");
+        } else if (mimeLower.startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|svg|bmp|ico|avif|tiff?|heic|heif)$/i.test(nameLower)) {
+          if (["PDFs", "Videos", "Audios", "Documents", "Others"].includes(currentEvt)) {
+            setValue("eventType", "Events");
+          }
+        } else {
+          setValue("eventType", "Others");
+        }
+      }
+    }
+
     setPendingFiles((prev) => {
       const existing = prev[field] || [];
       return {
@@ -227,27 +250,28 @@ export function RecordDialog({
       try {
         const formData = new FormData();
         formData.append("file", file);
-        if ((resource.key as string) === "school-settings" || (resource.key as string) === "settings") {
-          formData.append("album", "Settings");
+        const isDocOrResumeField = field === "document" || field === "resume" || field === "marksheetUrl";
+        if (isDocOrResumeField) {
+          formData.append("eventType", "Documents");
+          formData.append("folder", "Documents");
+        } else if ((resource.key as string) === "school-settings" || (resource.key as string) === "settings") {
+          formData.append("eventType", "Settings");
           formData.append("folder", "Settings");
         } else if (resource.key === "students") {
-          formData.append("album", "Student");
+          formData.append("eventType", "Student");
           formData.append("folder", "Student");
         } else if (resource.key === "staff") {
-          formData.append("album", "Staff");
+          formData.append("eventType", "Staff");
           formData.append("folder", "Staff");
         } else if (resource.key === "gallery") {
-          const targetFolder =
-            (typeof values.directory === "string" && values.directory.trim()) || "Album/Events";
-          const derivedAlbum =
+          const derivedEventType =
             (typeof values.eventType === "string" && values.eventType.trim()) || "Events";
-          formData.append("album", derivedAlbum);
-          formData.append("folder", targetFolder);
+          formData.append("eventType", derivedEventType);
+          formData.append("folder", derivedEventType);
         } else {
-          formData.append("album", resource.label);
+          formData.append("eventType", resource.label);
 
           const targetFolder =
-            (typeof values.directory === "string" && values.directory.trim()) ||
             (typeof values.folder === "string" && values.folder.trim()) ||
             (typeof values.cloudinaryFolder === "string" && values.cloudinaryFolder.trim()) ||
             "";
@@ -425,7 +449,7 @@ export function RecordDialog({
       setIsSubmitting(false);
     }
 
-    if (resource.key === "pages" || resource.key === "menu-items") {
+    if (resource.key === "pages" || resource.key === "menu-items" || resource.key === "gallery") {
       if (record && record.isPublished !== undefined && payload.isPublished === undefined) {
         payload.isPublished = record.isPublished;
       } else if (!record && payload.isPublished === undefined) {
@@ -1078,62 +1102,7 @@ export function RecordDialog({
                   </div>
                 ) : type === "select" ? (
                   (() => {
-                    const isGalleryEventType = resource.key === "gallery" && field === "eventType";
-                    const isGalleryDirectory = resource.key === "gallery" && field === "directory";
                     const currentVal = String(values[field] ?? "");
-
-                    const getAutoEventType = (dir: string): string => {
-                      if (!dir) return "";
-                      const clean = dir.trim();
-                      if (clean === "Settings/Icons" || clean.endsWith("/Icons") || clean.toLowerCase() === "icons") return "Icons";
-                      if (clean === "Settings/Logos" || clean.endsWith("/Logos") || clean.toLowerCase() === "logos") return "Logos";
-                      if (clean === "Settings/Home" || clean.endsWith("/Home") || clean.toLowerCase() === "home") return "Home";
-                      if (clean.startsWith("Settings")) return "Settings";
-                      if (clean === "Documents/Admission") return "AdmissionDocuments";
-                      if (clean.startsWith("Documents")) return "Documents";
-                      if (clean.startsWith("Album/")) {
-                        const sub = clean.slice("Album/".length);
-                        if (sub) return sub;
-                      }
-                      if (clean === "Album") return "General";
-                      if (clean === "PressRelease") return "PressRelease";
-                      if (clean.toLowerCase() === "others") return "Others";
-                      return clean;
-                    };
-
-                    const getAutoDirectory = (evt: string): string => {
-                      if (!evt) return "";
-                      if (evt === "Others") return "Others";
-                      if (evt === "Icons") return "Settings/Icons";
-                      if (evt === "Logos") return "Settings/Logos";
-                      if (evt === "Home") return "Settings/Home";
-                      if (evt === "Settings") return "Settings/Logos";
-                      if (evt === "Documents") return "Documents/General";
-                      if (evt === "AdmissionDocuments") return "Documents/Admission";
-                      if (evt === "News" || evt === "PressRelease") return "PressRelease";
-                      if (["Events", "Hostel", "Infrastructure", "Empowerment", "Competitions", "Partners", "Achievements", "Reviews", "Awareness", "Sports", "Activities", "Campus", "Arts", "Celebration", "Academic"].includes(evt)) {
-                        return `Album/${evt}`;
-                      }
-                      if (evt === "General") return "Album";
-                      return evt;
-                    };
-
-                    const handleSelectDirectory = (val: string) => {
-                      setValue("directory", val);
-                      const autoEvt = getAutoEventType(val);
-                      if (autoEvt) {
-                        setValue("eventType", autoEvt);
-                      }
-                    };
-
-                    const handleSelectEventType = (val: string) => {
-                      setValue("eventType", val);
-                      const autoDir = getAutoDirectory(val);
-                      if (autoDir) {
-                        setValue("directory", autoDir);
-                      }
-                    };
-
                     const optionsList = resource.options?.[field] || [];
 
                     return (
@@ -1141,16 +1110,7 @@ export function RecordDialog({
                         <select
                           required={required}
                           value={currentVal}
-                          onChange={(event) => {
-                            const val = event.target.value;
-                            if (isGalleryDirectory) {
-                              handleSelectDirectory(val);
-                            } else if (isGalleryEventType) {
-                              handleSelectEventType(val);
-                            } else {
-                              setValue(field, val);
-                            }
-                          }}
+                          onChange={(event) => setValue(field, event.target.value)}
                           className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-semibold text-slate-800 outline-none transition hover:border-slate-300 focus:border-[#1a5d9c] focus:ring-2 focus:ring-blue-100 shadow-2xs cursor-pointer"
                         >
                           <option value="" disabled className="text-slate-400">

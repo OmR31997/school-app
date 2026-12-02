@@ -64,17 +64,24 @@ const DEFAULT_FACILITY_MAP: Record<string, string> = {
 };
 
 export function Infrastructure() {
-  const section = firstSection(homeData(useSiteData()), "section-6");
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const section = firstSection(homeData(siteData), "section-6");
   const facilities = Array.isArray(section.cardItem)
     ? (section.cardItem as Record<string, unknown>[])
     : [];
   const facilityCards: Record<string, unknown>[] = facilities.length
     ? facilities
-    : FACILITIES.map((facility) => ({
-        heading: facility.title,
-        description: facility.text,
-        fileUrl: "",
-      }));
+    : isBackendConnected
+      ? []
+      : FACILITIES.map((facility) => ({
+          heading: facility.title,
+          description: facility.text,
+          fileUrl: "",
+        }));
+
+  if (isBackendConnected && facilityCards.length === 0) return null;
+
   return (
     <section id="infrastructure" className="bg-secondary/40 py-20 lg:py-32">
       <div className="container-page">
@@ -97,7 +104,9 @@ export function Infrastructure() {
             const title = text(f.title || f.heading, fallback.title);
             const redirectUrl = text(f.redirectUrl);
             const rawUrl = text(f.fileUrl);
-            const fallbackFacilityImg = DEFAULT_FACILITY_MAP[title] || getAssetUrl("/Album/ClassRoom.webp") || "/assets/Settings/Home/hero-campus.png";
+            const fallbackFacilityImg = isBackendConnected
+              ? ""
+              : (DEFAULT_FACILITY_MAP[title] || getAssetUrl("/Album/ClassRoom.webp") || "/assets/Settings/Home/hero-campus.png");
             const facilityImage = (rawUrl ? imageUrl(rawUrl) : "") || fallbackFacilityImg;
             return (
               <motion.a
@@ -116,16 +125,22 @@ export function Infrastructure() {
                   fallback.span,
                 )}
               >
-                <img
-                  src={facilityImage}
-                  alt={title}
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = fallbackFacilityImg;
-                  }}
-                  className="size-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
-                />
+                {facilityImage ? (
+                  <img
+                    src={facilityImage}
+                    alt={title}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      if (fallbackFacilityImg) {
+                        e.currentTarget.src = fallbackFacilityImg;
+                      }
+                    }}
+                    className="size-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-110"
+                  />
+                ) : (
+                  <div className="size-full bg-slate-900" />
+                )}
                 <div
                   className="absolute inset-0 bg-gradient-to-t from-navy-deep/90 via-navy-deep/25 to-transparent"
                   aria-hidden

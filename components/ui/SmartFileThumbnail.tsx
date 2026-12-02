@@ -9,6 +9,7 @@ import {
   Building2,
 } from "lucide-react";
 import { cn, getAssetUrl } from "@/lib/utils";
+import { useSiteData } from "@/components/site/SiteDataProvider";
 import {
   isPdfFile,
   isWordFile,
@@ -40,6 +41,8 @@ export function SmartFileThumbnail({
   style,
   fallbackIcon,
 }: SmartFileThumbnailProps) {
+  const siteData = useSiteData();
+  const isBackendConnected = siteData?.backendConnected !== false;
   const cleanUrl = typeof url === "string" ? url.trim() : "";
   const initialSrc = cleanUrl ? (getAssetUrl(cleanUrl) || cleanUrl) : "";
 
@@ -183,28 +186,23 @@ export function SmartFileThumbnail({
       alt={alt}
       loading="lazy"
       onError={() => {
-        // 1. If remote/Cloudinary image failed, fallback to local /assets/ copy if applicable
-        if (currentSrc.includes("cloudinary.com") || currentSrc.includes("res.cloudinary.com")) {
-          const match = currentSrc.match(/(?:ips-education\/assets\/|assets\/)(.*)$/i);
-          if (match && match[1]) {
-            const localUrl = `/assets/${match[1]}`;
-            if (currentSrc !== localUrl) {
-              setCurrentSrc(localUrl);
-              return;
+        if (!isBackendConnected) {
+          // 1. Offline fallback only: try local /assets/ copy if applicable
+          if (currentSrc.includes("cloudinary.com") || currentSrc.includes("res.cloudinary.com")) {
+            const match = currentSrc.match(/(?:school-app\/assets\/|ips-education\/assets\/|assets\/)(.*)$/i);
+            if (match && match[1]) {
+              const localUrl = `/assets/${match[1]}`;
+              if (currentSrc !== localUrl) {
+                setCurrentSrc(localUrl);
+                return;
+              }
             }
           }
         }
 
-        // 2. If already tried fallback or has cleanUrl, fallback to cleanUrl
-        if (currentSrc !== cleanUrl && cleanUrl) {
+        // 2. Retry raw cleanUrl if getAssetUrl transformed it, otherwise render fallbackIcon
+        if (currentSrc !== cleanUrl && cleanUrl && (cleanUrl.startsWith("http://") || cleanUrl.startsWith("https://"))) {
           setCurrentSrc(cleanUrl);
-        } else if (
-          cleanUrl &&
-          !cleanUrl.startsWith("http") &&
-          !cleanUrl.startsWith("/") &&
-          !currentSrc.includes("indianpublicschool.in")
-        ) {
-          setCurrentSrc(`https://indianpublicschool.in/admin/uploads/images/${cleanUrl}`);
         } else {
           setHasError(true);
         }

@@ -58,7 +58,9 @@ const DESC_SIZE_CLASSES: Record<string, string> = {
 };
 
 export function Hero() {
-  const home = homeData(useSiteData());
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const home = homeData(siteData);
   const hero = (home.hero as Record<string, unknown>) ?? {};
   const content = firstSection({ content: hero.content }, "content");
 
@@ -66,14 +68,15 @@ export function Hero() {
   const rawDuration = hero.slideDuration ?? content.slideDuration ?? 5000;
   const slideDuration = typeof rawDuration === "number" && rawDuration >= 1000 ? rawDuration : 5000;
 
+  const fallbackHeroImage = isBackendConnected ? "" : DEFAULT_HERO_IMAGE;
   const heroImage =
     imageUrl(hero.bannerUrl) ||
     imageUrl(Array.isArray(hero.fileUrls) ? hero.fileUrls[0] : "") ||
-    DEFAULT_HERO_IMAGE;
+    fallbackHeroImage;
 
   // Build array of slides with per-slide properties
   const rawSlides: any[] = Array.isArray(hero.slides) ? hero.slides : [];
-  const slides: HeroSlide[] = useMemoSlides(rawSlides, hero, content, heroImage, DEFAULT_HERO_IMAGE);
+  const slides: HeroSlide[] = useMemoSlides(rawSlides, hero, content, heroImage, fallbackHeroImage);
 
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -86,12 +89,12 @@ export function Hero() {
     return () => clearInterval(interval);
   }, [slides.length, slideDuration]);
 
-  const currentSlide = slides[currentIndex] || slides[0]!;
+  const currentSlide = slides[currentIndex] || slides[0];
 
   // Strict Overlay & Ambient Gradient Toggle (When enableOverlay === false -> 100% clean image, zero tint/gradient)
-  const enableOverlay = currentSlide.enableOverlay !== false;
-  const overlayColor = String(currentSlide.overlayColor || "#0a192f");
-  const rawOpacity = currentSlide.overlayOpacity;
+  const enableOverlay = currentSlide?.enableOverlay !== false;
+  const overlayColor = String(currentSlide?.overlayColor || "#0a192f");
+  const rawOpacity = currentSlide?.overlayOpacity;
   const configuredOpacity =
     typeof rawOpacity === "number"
       ? Math.max(0, Math.min(1, rawOpacity))
@@ -102,18 +105,18 @@ export function Hero() {
   const overlayOpacity = enableOverlay ? configuredOpacity : 0;
 
   // Flexible Text Visibility Toggle (Can be turned ON/OFF per slide)
-  const showText = currentSlide.showText !== false;
+  const showText = currentSlide?.showText !== false;
 
   // Pure optional extraction with zero hardcoded fallbacks
-  const rawTitle = showText && currentSlide.title ? text(currentSlide.title, "").trim() : "";
-  const rawH1 = showText && currentSlide.h1 ? text(currentSlide.h1, "").trim() : "";
-  const rawH2 = showText && currentSlide.h2 ? text(currentSlide.h2, "").trim() : "";
-  const rawDescription = showText && currentSlide.description ? text(currentSlide.description, "").trim() : "";
+  const rawTitle = showText && currentSlide?.title ? text(currentSlide.title, "").trim() : "";
+  const rawH1 = showText && currentSlide?.h1 ? text(currentSlide.h1, "").trim() : "";
+  const rawH2 = showText && currentSlide?.h2 ? text(currentSlide.h2, "").trim() : "";
+  const rawDescription = showText && currentSlide?.description ? text(currentSlide.description, "").trim() : "";
 
-  const titleSizeClass = TITLE_SIZE_CLASSES[currentSlide.fontSizeTitle || "md"] || TITLE_SIZE_CLASSES.md;
-  const h1SizeClass = H1_SIZE_CLASSES[currentSlide.fontSizeH1 || "md"] || H1_SIZE_CLASSES.md;
-  const h2SizeClass = H2_SIZE_CLASSES[currentSlide.fontSizeH2 || "md"] || H2_SIZE_CLASSES.md;
-  const descSizeClass = DESC_SIZE_CLASSES[currentSlide.fontSizeDescription || "md"] || DESC_SIZE_CLASSES.md;
+  const titleSizeClass = TITLE_SIZE_CLASSES[currentSlide?.fontSizeTitle || "md"] || TITLE_SIZE_CLASSES.md;
+  const h1SizeClass = H1_SIZE_CLASSES[currentSlide?.fontSizeH1 || "md"] || H1_SIZE_CLASSES.md;
+  const h2SizeClass = H2_SIZE_CLASSES[currentSlide?.fontSizeH2 || "md"] || H2_SIZE_CLASSES.md;
+  const descSizeClass = DESC_SIZE_CLASSES[currentSlide?.fontSizeDescription || "md"] || DESC_SIZE_CLASSES.md;
 
   const hasTitle = Boolean(rawTitle);
   const hasH1 = Boolean(rawH1);
@@ -123,10 +126,10 @@ export function Hero() {
   const hasTextContent = showText && (hasTitle || hasDetailedContent);
 
   // Determine mobile-friendly object-fit styling (default to 'cover' so banner images seamlessly fill the hero without black voids)
-  const isContainDesktop = currentSlide.objectFit === "contain";
-  const isContainMobile = currentSlide.mobileObjectFit
+  const isContainDesktop = currentSlide?.objectFit === "contain";
+  const isContainMobile = currentSlide?.mobileObjectFit
     ? currentSlide.mobileObjectFit === "contain"
-    : currentSlide.objectFit === "contain";
+    : currentSlide?.objectFit === "contain";
 
   const objectFitClass =
     isContainDesktop && isContainMobile
@@ -152,6 +155,8 @@ export function Hero() {
 
   const goToPrev = () => setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
   const goToNext = () => setCurrentIndex((prev) => (prev + 1) % slides.length);
+
+  if (!currentSlide) return null;
 
   // Mobile Touch Swipe Handling
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -214,7 +219,7 @@ export function Hero() {
           <SmartImage
             src={currentSlide.bannerUrl}
             mobileSrc={currentSlide.mobileBannerUrl}
-            fallbackSrc={heroImage || DEFAULT_HERO_IMAGE}
+            fallbackSrc={fallbackHeroImage}
             alt={rawH1 || rawTitle || "Indian Public School Campus Banner"}
             width={1920}
             height={1080}
@@ -401,10 +406,12 @@ function useMemoSlides(
   const fileUrls: string[] = Array.isArray(hero.fileUrls) ? hero.fileUrls : [];
   const primaryBanner = imageUrl(hero.bannerUrl) || (fileUrls[0] ? imageUrl(fileUrls[0]) : "");
 
-  const listToUse = fileUrls.length > 0 ? fileUrls : primaryBanner ? [primaryBanner] : [fallbackImage];
+  const listToUse = fileUrls.length > 0 ? fileUrls : primaryBanner ? [primaryBanner] : (fallbackImage ? [fallbackImage] : []);
 
-  return listToUse.map((url) => ({
-    bannerUrl: imageUrl(url) || fallbackImage,
+  return listToUse
+    .filter((url) => Boolean(imageUrl(url) || fallbackImage))
+    .map((url) => ({
+      bannerUrl: imageUrl(url) || fallbackImage,
     mobileBannerUrl: imageUrl(hero.mobileBannerUrl) || "",
     title: content.title,
     h1: content.h1,

@@ -10,16 +10,28 @@ import { getAssetUrl } from "@/lib/utils";
 
 export function PopupBannerModal() {
   const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
   const config = getPopupBannerConfig(siteData);
 
   const DEFAULT_POPUP_IMAGE = "/assets/Settings/Home/PopUp.jpg";
+  const fallbackPopupImage = isBackendConnected ? "" : DEFAULT_POPUP_IMAGE;
   const [isOpen, setIsOpen] = useState(false);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-  const [imgSrc, setImgSrc] = useState(() => getAssetUrl(config.imageUrl) || DEFAULT_POPUP_IMAGE);
+  const [imgSrc, setImgSrc] = useState(() => getAssetUrl(config.imageUrl) || fallbackPopupImage);
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    setImgSrc(getAssetUrl(config.imageUrl) || DEFAULT_POPUP_IMAGE);
-  }, [config.imageUrl]);
+    setImgFailed(false);
+    setImgSrc(getAssetUrl(config.imageUrl) || fallbackPopupImage);
+  }, [config.imageUrl, fallbackPopupImage]);
+
+  const handlePopupImageError = () => {
+    if (!isBackendConnected && imgSrc !== DEFAULT_POPUP_IMAGE) {
+      setImgSrc(DEFAULT_POPUP_IMAGE);
+    } else {
+      setImgFailed(true);
+    }
+  };
 
   useEffect(() => {
     if (!config.enabled || !config.imageUrl) return;
@@ -90,7 +102,29 @@ export function PopupBannerModal() {
     }
   };
 
-  if (!isOpen || !config.enabled || !config.imageUrl) return null;
+  const renderPosterMedia = (imgClassName: string, extraStyle?: React.CSSProperties) => {
+    if (imgSrc && !imgFailed) {
+      return (
+        <img
+          src={imgSrc}
+          alt={config.title || "Announcement"}
+          onError={handlePopupImageError}
+          className={imgClassName}
+          style={extraStyle}
+          onClick={() => config.showImageZoomOnClick && setIsLightboxOpen(true)}
+        />
+      );
+    }
+
+    return (
+      <div className="flex flex-col items-center justify-center gap-2 text-center px-4 text-blue-200/70">
+        <i className="bi bi-image text-3xl opacity-60" />
+        <span className="text-xs font-medium">{config.title || "Announcement"}</span>
+      </div>
+    );
+  };
+
+  if (!isOpen || !config.enabled || (!config.imageUrl && config.bannerStyle !== "concept2" && config.bannerStyle !== "concept3")) return null;
 
   return (
     <>
@@ -130,17 +164,7 @@ export function PopupBannerModal() {
               {/* Poster Image (100% Fully Visible with object-contain) */}
               {Boolean(config.imageUrl?.trim()) && (
                 <div className="w-full md:w-1/2 h-[42vh] sm:h-[48vh] md:h-full shrink-0 rounded-xl sm:rounded-2xl overflow-hidden bg-slate-950 border border-blue-400/30 flex items-center justify-center p-2 shadow-inner">
-                  <img
-                    src={imgSrc}
-                    alt={config.title || "Announcement"}
-                    onError={() => {
-                      if (imgSrc !== DEFAULT_POPUP_IMAGE) {
-                        setImgSrc(DEFAULT_POPUP_IMAGE);
-                      }
-                    }}
-                    className={`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03] ${config.showImageZoomOnClick ? "cursor-zoom-in" : ""}`}
-                    onClick={() => config.showImageZoomOnClick && setIsLightboxOpen(true)}
-                  />
+                  {renderPosterMedia(`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03] ${config.showImageZoomOnClick && !imgFailed ? "cursor-zoom-in" : ""}`)}
                 </div>
               )}
 
@@ -191,17 +215,7 @@ export function PopupBannerModal() {
               {/* Left Column: Poster Graphic (100% Fully Visible) */}
               {Boolean(config.imageUrl?.trim()) && (
                 <div className="w-full md:w-1/2 h-[42vh] sm:h-[48vh] md:h-full bg-slate-950 flex items-center justify-center p-3 shrink-0 border-b md:border-b-0 md:border-r border-blue-900/50">
-                  <img
-                    src={imgSrc}
-                    alt={config.title || "Announcement"}
-                    onError={() => {
-                      if (imgSrc !== DEFAULT_POPUP_IMAGE) {
-                        setImgSrc(DEFAULT_POPUP_IMAGE);
-                      }
-                    }}
-                    className={`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03] ${config.showImageZoomOnClick ? "cursor-zoom-in" : ""}`}
-                    onClick={() => config.showImageZoomOnClick && setIsLightboxOpen(true)}
-                  />
+                  {renderPosterMedia(`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03] ${config.showImageZoomOnClick && !imgFailed ? "cursor-zoom-in" : ""}`)}
                 </div>
               )}
 
@@ -255,17 +269,7 @@ export function PopupBannerModal() {
 
               {Boolean(config.imageUrl?.trim()) && (
                 <div className="w-full md:w-1/2 h-[32vh] sm:h-[40vh] md:h-full bg-slate-950 flex items-center justify-center p-2 relative overflow-hidden shrink-0 border-b md:border-b-0 md:border-r border-blue-900/50">
-                  <img
-                    src={imgSrc}
-                    alt={config.title || "Announcement"}
-                    onError={() => {
-                      if (imgSrc !== DEFAULT_POPUP_IMAGE) {
-                        setImgSrc(DEFAULT_POPUP_IMAGE);
-                      }
-                    }}
-                    className={`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.02] ${config.showImageZoomOnClick ? "cursor-zoom-in" : ""}`}
-                    onClick={() => config.showImageZoomOnClick && setIsLightboxOpen(true)}
-                  />
+                  {renderPosterMedia(`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.02] ${config.showImageZoomOnClick && !imgFailed ? "cursor-zoom-in" : ""}`)}
                 </div>
               )}
 
@@ -314,17 +318,7 @@ export function PopupBannerModal() {
 
               {Boolean(config.imageUrl?.trim()) && (
                 <div className="w-full md:w-1/2 h-[42vh] sm:h-[48vh] md:h-full rounded-xl sm:rounded-2xl border-2 border-amber-400/40 bg-slate-950 overflow-hidden flex items-center justify-center p-2 shadow-2xl shrink-0">
-                  <img
-                    src={imgSrc}
-                    alt={config.title || "Announcement"}
-                    onError={() => {
-                      if (imgSrc !== DEFAULT_POPUP_IMAGE) {
-                        setImgSrc(DEFAULT_POPUP_IMAGE);
-                      }
-                    }}
-                    className={`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03] ${config.showImageZoomOnClick ? "cursor-zoom-in" : ""}`}
-                    onClick={() => config.showImageZoomOnClick && setIsLightboxOpen(true)}
-                  />
+                  {renderPosterMedia(`w-full h-full object-contain transition-transform duration-500 group-hover:scale-[1.03] ${config.showImageZoomOnClick && !imgFailed ? "cursor-zoom-in" : ""}`)}
                 </div>
               )}
 
@@ -377,21 +371,13 @@ export function PopupBannerModal() {
               {/* Poster Graphic Image Container */}
               {Boolean(config.imageUrl?.trim()) && (
                 <div className="relative w-full flex-1 min-h-0 bg-slate-950 flex items-center justify-center p-2 sm:p-3 overflow-hidden">
-                  <img
-                    src={imgSrc}
-                    alt={config.title || "Announcement"}
-                    onError={() => {
-                      if (imgSrc !== DEFAULT_POPUP_IMAGE) {
-                        setImgSrc(DEFAULT_POPUP_IMAGE);
-                      }
-                    }}
-                    className={`w-full h-full transition-transform duration-500 group-hover:scale-[1.02] ${config.showImageZoomOnClick ? "cursor-zoom-in" : ""}`}
-                    style={{
+                  {renderPosterMedia(
+                    `w-full h-full transition-transform duration-500 group-hover:scale-[1.02] ${config.showImageZoomOnClick && !imgFailed ? "cursor-zoom-in" : ""}`,
+                    {
                       objectFit: config.imageFit || "contain",
                       objectPosition: config.imagePosition || "center",
-                    }}
-                    onClick={() => config.showImageZoomOnClick && setIsLightboxOpen(true)}
-                  />
+                    }
+                  )}
                 </div>
               )}
 
@@ -437,7 +423,7 @@ export function PopupBannerModal() {
         </div>
       </AnimatePresence>
       <AnimatePresence>
-        {isLightboxOpen && (
+        {isLightboxOpen && imgSrc && !imgFailed && (
           <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-lg">
             <button
               type="button"

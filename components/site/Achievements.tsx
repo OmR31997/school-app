@@ -43,7 +43,9 @@ const DEFAULT_COURSE_IMAGES = [
 ];
 
 export function Achievements() {
-  const section = firstSection(homeData(useSiteData()), "section-8");
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
+  const section = firstSection(homeData(siteData), "section-8");
   const [activeIndex, setActiveIndex] = useState(0);
 
   const rawCards = Array.isArray(section.cardItem)
@@ -52,7 +54,11 @@ export function Achievements() {
 
   const cards = rawCards.length
     ? rawCards
-    : CARDS.map((c) => ({ heading: c.title, title: c.title, description: c.text }));
+    : isBackendConnected
+      ? []
+      : CARDS.map((c) => ({ heading: c.title, title: c.title, description: c.text }));
+
+  if (isBackendConnected && cards.length === 0) return null;
 
   const activeCard = cards[activeIndex] || cards[0];
   const activeCardRec = activeCard as Record<string, unknown>;
@@ -63,8 +69,9 @@ export function Achievements() {
     Array.isArray(section.fileUrls) ? section.fileUrls[0] : (section.fileUrl as string) || ""
   );
 
-  const fallbackCourseImg =
-    DEFAULT_COURSE_IMAGES[activeIndex % DEFAULT_COURSE_IMAGES.length];
+  const fallbackCourseImg = isBackendConnected
+    ? ""
+    : DEFAULT_COURSE_IMAGES[activeIndex % DEFAULT_COURSE_IMAGES.length];
 
   const currentImage =
     activeCardImg ||
@@ -96,22 +103,28 @@ export function Achievements() {
             className="group relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-navy-foreground/15 bg-navy-foreground/5 shadow-2xl lg:col-span-5"
           >
             <div className="relative h-full min-h-[340px] w-full flex-1 overflow-hidden aspect-[4/3] lg:aspect-auto">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={currentImage}
-                  src={currentImage}
-                  alt={currentTitle}
-                  initial={{ opacity: 0, scale: 1.05 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.5, ease: EASE }}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = fallbackCourseImg;
-                  }}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </AnimatePresence>
+              {currentImage ? (
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={currentImage}
+                    src={currentImage}
+                    alt={currentTitle}
+                    initial={{ opacity: 0, scale: 1.05 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.5, ease: EASE }}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      if (fallbackCourseImg) {
+                        e.currentTarget.src = fallbackCourseImg;
+                      }
+                    }}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </AnimatePresence>
+              ) : (
+                <div className="h-full w-full bg-navy-foreground/5" />
+              )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
               <div className="absolute bottom-5 left-5 right-5 flex flex-col gap-1 text-white">

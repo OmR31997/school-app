@@ -18,8 +18,9 @@ import {
 import Link from "next/link";
 import { EASE } from "@/lib/motion-presets";
 import { cn, getAssetUrl, getCanonicalAssetKey } from "@/lib/utils";
-import { getOptionalApi, unwrapCollection } from "@/lib/api-client";
+import { checkBackendHealth, getOptionalApi, unwrapCollection } from "@/lib/api-client";
 import { DEFAULT_HERO_IMAGE } from "@/lib/site-data";
+import { useSiteData } from "@/components/site/SiteDataProvider";
 import { staticGalleryItems } from "@/data/gallery";
 
 function text(value: unknown, fallback = ""): string {
@@ -48,6 +49,8 @@ function cleanTitle(raw: string): string {
 }
 
 export function PressReleaseClient() {
+  const siteData = useSiteData();
+  const isBackendConnected = siteData.backendConnected !== false;
   const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -70,13 +73,14 @@ export function PressReleaseClient() {
     const fetchLivePressReleaseImages = async () => {
       try {
         const dirGalleryRes = await getOptionalApi<any>(
-          "/gallery?page=1&limit=500&sortBy=createdAt&sortOrder=desc&directory=PressRelease"
+          "/gallery?page=1&limit=500&sortBy=createdAt&sortOrder=desc&eventType=PressRelease&isPublished=true"
         );
 
         const dirItems = unwrapCollection<any>(dirGalleryRes);
 
         // Map 1:1 with database records so public web portal cards match admin panel records exactly
         const fetchedFromDb: PressReleaseImage[] = (Array.isArray(dirItems) ? dirItems : [])
+          .filter((item: any) => item?.isPublished !== false && String(item?.isPublished) !== "false")
           .map((item: any) => {
             const rawTitle = text(item.eventName || item.title, "Press Release Media");
             const formattedTitle = cleanTitle(rawTitle);
@@ -97,28 +101,31 @@ export function PressReleaseClient() {
           .filter((img) => Boolean(img.src) && !img.src.toLowerCase().includes("press_13"));
 
         if (isMounted) {
-          const staticPress: PressReleaseImage[] = staticGalleryItems
-            .filter((i) => (i.directory && String(i.directory).toLowerCase().includes("press")) || (i.eventType && String(i.eventType).toLowerCase().includes("press")))
-            .map((item: any) => {
-              const rawTitle = text(item.eventName || item.title, "Press Release Media");
-              const formattedTitle = cleanTitle(rawTitle);
-              const urls = Array.isArray(item.fileUrl)
-                ? item.fileUrl
-                : typeof item.fileUrl === "string" && item.fileUrl.trim()
-                ? [item.fileUrl]
-                : [];
-              const validUrl = urls.find((u: string) => !u.toLowerCase().includes("press_13")) || urls[0] || "";
-              return {
-                src: validUrl,
-                alt: formattedTitle,
-                title: formattedTitle,
-                date: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : undefined,
-                source: "database" as const,
-              };
-            })
-            .filter((img) => Boolean(img.src) && !img.src.toLowerCase().includes("press_13"));
+          const online = Boolean(dirGalleryRes) || isBackendConnected || (await checkBackendHealth());
+          const staticPress: PressReleaseImage[] = online
+            ? []
+            : staticGalleryItems
+                .filter((i) => (i.directory && String(i.directory).toLowerCase().includes("press")) || (i.eventType && String(i.eventType).toLowerCase().includes("press")))
+                .map((item: any) => {
+                  const rawTitle = text(item.eventName || item.title, "Press Release Media");
+                  const formattedTitle = cleanTitle(rawTitle);
+                  const urls = Array.isArray(item.fileUrl)
+                    ? item.fileUrl
+                    : typeof item.fileUrl === "string" && item.fileUrl.trim()
+                    ? [item.fileUrl]
+                    : [];
+                  const validUrl = urls.find((u: string) => !u.toLowerCase().includes("press_13")) || urls[0] || "";
+                  return {
+                    src: validUrl,
+                    alt: formattedTitle,
+                    title: formattedTitle,
+                    date: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : undefined,
+                    source: "database" as const,
+                  };
+                })
+                .filter((img) => Boolean(img.src) && !img.src.toLowerCase().includes("press_13"));
 
-          const primaryList = fetchedFromDb.length > 0 ? fetchedFromDb : staticPress;
+          const primaryList = online ? fetchedFromDb : (fetchedFromDb.length > 0 ? fetchedFromDb : staticPress);
           const combined: PressReleaseImage[] = [];
           const seenKeys = new Set<string>();
 

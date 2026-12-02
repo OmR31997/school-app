@@ -186,8 +186,8 @@ export function CareersView() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("album", "Resumes");
-      formData.append("folder", "indian-public-school/assets/Resumes");
+      formData.append("eventType", "Careers");
+      formData.append("folder", "Documents");
 
       setResumeUploadStatus((prev) => ({
         ...prev,
@@ -280,8 +280,8 @@ export function CareersView() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("album", "CandidatePhotos");
-      formData.append("folder", "indian-public-school/assets/CareerApplications");
+      formData.append("eventType", "Careers");
+      formData.append("folder", "Careers");
 
       setPhotoUploadStatus((prev) => ({
         ...prev,
@@ -348,8 +348,8 @@ export function CareersView() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("album", "CareerApplications");
-      formData.append("folder", "indian-public-school/assets/CareerApplications");
+      formData.append("eventType", "Careers");
+      formData.append("folder", "Documents");
 
       const res = await http.post(`${API_URL}/uploads/public`, formData, {
         headers: { "Content-Type": "multipart/form-data" },
