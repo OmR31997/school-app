@@ -528,9 +528,7 @@
           "noticeText": "ADMISSIONS OPEN FOR THE SESSION 2027-28",
           "logoSubText": "",
           "logoText": "",
-          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png",
-          "secondaryLogoUrl": "",
-          "showSecondaryLogo": false
+          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png"
         },
         "footer": {
           "aboutText": "We, at Indian Public School, recognize that each child is an individual and respect the individual needs of children.",
@@ -608,9 +606,7 @@
           "logoText": "",
           "logoSubText": "",
           "linkedin": "/https://in.linkedin.com/company/ipssbp",
-          "officeHours": "Monday - Saturday: 8:00 AM - 5:00 PM | Sunday: 10:00 AM - 2:00 PM",
-          "secondaryLogoUrl": "",
-          "showSecondaryLogo": false
+          "officeHours": "Monday - Saturday: 8:00 AM - 5:00 PM | Sunday: 10:00 AM - 2:00 PM"
         },
         "whatsapp": {
           "enabled": true,
@@ -649,15 +645,6 @@
           "linkUrl": "/about-us/school-establishment",
           "buttonText": "More About the Trust",
           "enabled": true
-        },
-        "academic_partner": {
-          "title": "Aakash Institute Partner",
-          "subtitle": "Our Academic Partner",
-          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/AakashFoundationLogo.png",
-          "description": "Integrated coaching and foundation programs for NEET, IIT-JEE and competitive examinations.",
-          "linkUrl": "/academics/courses-offered",
-          "buttonText": "Explore Courses",
-          "enabled": false
         }
       },
       "section-video": [
@@ -674,9 +661,7 @@
     "noticeText": "ADMISSIONS OPEN FOR THE SESSION 2027-28",
     "logoSubText": "",
     "logoText": "",
-    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png",
-    "secondaryLogoUrl": "",
-    "showSecondaryLogo": false
+    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png"
   },
   "footer": {
     "aboutText": "We, at Indian Public School, recognize that each child is an individual and respect the individual needs of children.",
@@ -754,9 +739,7 @@
     "logoText": "",
     "logoSubText": "",
     "linkedin": "/https://in.linkedin.com/company/ipssbp",
-    "officeHours": "Monday - Saturday: 8:00 AM - 5:00 PM | Sunday: 10:00 AM - 2:00 PM",
-    "secondaryLogoUrl": "",
-    "showSecondaryLogo": false
+    "officeHours": "Monday - Saturday: 8:00 AM - 5:00 PM | Sunday: 10:00 AM - 2:00 PM"
   },
   "whatsapp": {
     "enabled": true,
@@ -779,8 +762,6 @@
   },
   "site_logo": {
     "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png",
-    "secondaryLogoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/file_dvxond.png",
-    "showSecondaryLogo": false,
     "logoText": "",
     "logoSubText": ""
   },
@@ -802,15 +783,6 @@
     "linkUrl": "/about-us/school-establishment",
     "buttonText": "More About the Trust",
     "enabled": true
-  },
-  "academic_partner": {
-    "title": "Aakash Institute Partner",
-    "subtitle": "Our Academic Partner",
-    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/AakashFoundationLogo.png",
-    "description": "Integrated coaching and foundation programs for NEET, IIT-JEE and competitive examinations.",
-    "linkUrl": "/academics/courses-offered",
-    "buttonText": "Explore Courses",
-    "enabled": false
   },
   "developer": {
     "name": "EZ Softech",

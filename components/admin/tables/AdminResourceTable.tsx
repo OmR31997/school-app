@@ -32,11 +32,10 @@ import {
   Power,
   Award,
   Building2,
-  GraduationCap,
   EyeOff,
 } from "lucide-react";
 import { CloudinaryGalleryModal } from "@/components/admin/CloudinaryGalleryModal";
-import { DEFAULT_LOGO, DEFAULT_SECONDARY_LOGO, imageUrl, isBannerLogoUrl } from "@/lib/site-data";
+import { DEFAULT_LOGO, imageUrl, isBannerLogoUrl } from "@/lib/site-data";
 import { RecordItem, Resource, PaginationMeta, QueryParamsState } from "../types/admin.types";
 import { API_URL, resourcePath } from "../config/admin.config";
 import { asPaginatedPayload, isSuperAdminRole, itemId, formatValue, getPreviewUrl } from "../utils/admin.helpers";
@@ -604,8 +603,8 @@ export function HeaderFooterSettingsCard({
   onSaveComplete: () => void;
   allMenuItems?: RecordItem[];
 }) {
-  const [activeTab, setActiveTab] = useState<"logo" | "certified" | "trust" | "partner">("logo");
-  const [galleryPickerField, setGalleryPickerField] = useState<"logoUrl" | "secondaryLogoUrl" | "badgeUrl" | "trustLogoUrl" | "partnerLogoUrl" | null>(null);
+  const [activeTab, setActiveTab] = useState<"logo" | "certified" | "trust">("logo");
+  const [galleryPickerField, setGalleryPickerField] = useState<"logoUrl" | "badgeUrl" | "trustLogoUrl" | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -711,7 +710,7 @@ export function HeaderFooterSettingsCard({
   }, [publishedPages, allMenuItems]);
 
   const handleDirectSettingFileUpload = async (
-    targetField: "logoUrl" | "secondaryLogoUrl" | "badgeUrl" | "trustLogoUrl" | "partnerLogoUrl",
+    targetField: "logoUrl" | "badgeUrl" | "trustLogoUrl",
     file: File
   ) => {
     setUploadingSetting(targetField);
@@ -777,10 +776,8 @@ export function HeaderFooterSettingsCard({
       const cleanUrl = toCleanRelativeAssetPath(rawUrl);
 
       if (targetField === "logoUrl") setSiteLogo((p) => ({ ...p, logoUrl: cleanUrl }));
-      else if (targetField === "secondaryLogoUrl") setSiteLogo((p) => ({ ...p, secondaryLogoUrl: cleanUrl }));
       else if (targetField === "badgeUrl") setCertifiedBoard((p) => ({ ...p, badgeUrl: cleanUrl }));
       else if (targetField === "trustLogoUrl") setTrustBoard((p) => ({ ...p, logoUrl: cleanUrl }));
-      else if (targetField === "partnerLogoUrl") setAcademicPartner((p) => ({ ...p, logoUrl: cleanUrl }));
 
       setUploadStatus((prev) => ({
         ...prev,
@@ -830,29 +827,16 @@ export function HeaderFooterSettingsCard({
     enabled: true,
   };
 
-  const DEFAULT_ACADEMIC_PARTNER = {
-    title: "Aakash Institute Partner",
-    subtitle: "Our Academic Partner",
-    logoUrl: "/assets/Settings/Logos/AakashFoundationLogo.png",
-    description: "Integrated coaching and foundation programs for NEET, IIT-JEE and competitive examinations.",
-    linkUrl: "/academics/courses-offered",
-    buttonText: "Explore Courses",
-    enabled: true,
-  };
-
   const siteDsItem = useMemo(() => items.find((i) => i.key === "site_datasource") || items[0], [items]);
 
   const [siteLogo, setSiteLogo] = useState({
     logoUrl: "/Settings/Logos/IPSLogo.png",
-    secondaryLogoUrl: "/Settings/Logos/AakashFoundationLogo.png",
-    showSecondaryLogo: true,
     logoText: "",
     logoSubText: "",
   });
 
   const [certifiedBoard, setCertifiedBoard] = useState(DEFAULT_CERTIFIED_BOARD);
   const [trustBoard, setTrustBoard] = useState(DEFAULT_TRUST_BOARD);
-  const [academicPartner, setAcademicPartner] = useState(DEFAULT_ACADEMIC_PARTNER);
 
   const [fetchedDsValue, setFetchedDsValue] = useState<Record<string, any> | null>(null);
 
@@ -880,26 +864,19 @@ export function HeaderFooterSettingsCard({
       const dsVal = (rawDsVal && typeof rawDsVal === "object") ? rawDsVal : {};
       if (isMounted) setFetchedDsValue(dsVal);
 
-      const homeIdentity = (Array.isArray(dsVal.home) ? dsVal.home[0]?.identity : dsVal.identity) || {};
-
       const logoVal = dsVal.site_logo;
       if (logoVal && typeof logoVal === "object") {
         setSiteLogo((prev) => ({ ...prev, ...(logoVal as object) }));
       }
 
-      const certVal: any = homeIdentity.certified_board || dsVal.certified_board;
+      const certVal: any = dsVal.certified_board;
       if (certVal && typeof certVal === "object") {
         setCertifiedBoard((prev) => ({ ...prev, ...(certVal as object), enabled: certVal.enabled !== false }));
       }
 
-      const trustVal: any = homeIdentity.trust_board || dsVal.trust_board;
+      const trustVal: any = dsVal.trust_board;
       if (trustVal && typeof trustVal === "object") {
         setTrustBoard((prev) => ({ ...prev, ...(trustVal as object), enabled: trustVal.enabled !== false }));
-      }
-
-      const partnerVal: any = homeIdentity.academic_partner || dsVal.academic_partner;
-      if (partnerVal && typeof partnerVal === "object") {
-        setAcademicPartner((prev) => ({ ...prev, ...(partnerVal as object), enabled: partnerVal.enabled !== false }));
       }
     };
 
@@ -933,6 +910,16 @@ export function HeaderFooterSettingsCard({
       currentFooter.logoText = siteLogo.logoText || "";
       currentHeader.logoSubText = siteLogo.logoSubText || "";
       currentFooter.logoSubText = siteLogo.logoSubText || "";
+      delete (currentHeader as any).secondaryLogoUrl;
+      delete (currentHeader as any).showSecondaryLogo;
+      delete (currentFooter as any).secondaryLogoUrl;
+      delete (currentFooter as any).showSecondaryLogo;
+
+      const siteLogoToSave = {
+        logoUrl: siteLogo.logoUrl,
+        logoText: siteLogo.logoText || "",
+        logoSubText: siteLogo.logoSubText || "",
+      };
 
       const certToSave = {
         ...certifiedBoard,
@@ -946,21 +933,15 @@ export function HeaderFooterSettingsCard({
       };
       delete (trustToSave as any).status;
 
-      const partnerToSave = {
-        ...academicPartner,
-        enabled: Boolean(academicPartner.enabled),
-      };
-      delete (partnerToSave as any).status;
-
       const identityObj = {
         ...(firstHome.identity || {}),
         header: currentHeader,
         footer: currentFooter,
-        certified_board: certToSave,
-        trust_board: trustToSave,
-        academic_partner: partnerToSave,
       };
       delete (identityObj as any).site_logo;
+      delete (identityObj as any).certified_board;
+      delete (identityObj as any).trust_board;
+      delete (identityObj as any).academic_partner;
       delete (firstHome as any).site_logo;
       firstHome.identity = identityObj;
       homeList[0] = firstHome;
@@ -969,22 +950,21 @@ export function HeaderFooterSettingsCard({
         ...currentDsVal,
         header: currentHeader,
         footer: currentFooter,
-        site_logo: siteLogo,
+        site_logo: siteLogoToSave,
         certified_board: certToSave,
         trust_board: trustToSave,
-        academic_partner: partnerToSave,
         home: homeList,
       };
+      delete (finalVal as any).academic_partner;
 
       // Save identity settings partially without touching home or other sections
       await http.patch(
         `${API_URL}/school-settings/partial`,
         {
           updates: {
-            site_logo: siteLogo,
+            site_logo: siteLogoToSave,
             certified_board: certToSave,
             trust_board: trustToSave,
-            academic_partner: partnerToSave,
             header: currentHeader,
             footer: currentFooter,
           },
@@ -1018,7 +998,7 @@ export function HeaderFooterSettingsCard({
             <h3 className="font-display text-xl font-bold text-[#102a4c]">Header & Footer Branding Settings</h3>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Configure, Activate, Inactivate, or Clear Board Affiliation info, Trust Board details, and Academic Partner.
+            Configure, Activate, Inactivate, or Clear Board Affiliation info and Trust Board details.
           </p>
         </div>
         <button
@@ -1103,31 +1083,6 @@ export function HeaderFooterSettingsCard({
             {trustBoard.enabled ? "Active" : "Inactive"}
           </span>
         </button>
-        {/* Academic Partner Tab - Commented out as requested (Preserved for easy restoration)
-        <button
-          type="button"
-          onClick={() => setActiveTab("partner")}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition cursor-pointer ${
-            activeTab === "partner" ? "bg-[#102a4c] text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-          }`}
-        >
-          <i className="bi bi-briefcase text-[14px]"></i>
-          <span>Academic Partner</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-              academicPartner.enabled
-                ? activeTab === "partner"
-                  ? "bg-emerald-500/25 text-emerald-300 border border-emerald-400/40"
-                  : "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                : activeTab === "partner"
-                ? "bg-rose-500/25 text-rose-300 border border-rose-400/40"
-                : "bg-rose-100 text-rose-800 border border-rose-200"
-            }`}
-          >
-            {academicPartner.enabled ? "Active" : "Inactive"}
-          </span>
-        </button>
-        */}
       </div>
 
       {(uploadStatus.isUploading || uploadStatus.step === "done" || uploadStatus.step === "error") && (
@@ -1159,6 +1114,7 @@ export function HeaderFooterSettingsCard({
                     accept="image/*"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
+                      e.target.value = "";
                       if (file) void handleDirectSettingFileUpload("logoUrl", file);
                     }}
                     className="hidden"
@@ -1187,65 +1143,6 @@ export function HeaderFooterSettingsCard({
                 Official school branding emblem or horizontal banner logo displayed across the navigation bar and footer.
               </p>
             </div>
-
-            {/* Secondary / Foundation Logo Image - Commented out as requested (Preserved for easy restoration)
-            <div>
-              <label className="block text-xs font-bold text-slate-700">Secondary / Foundation Logo Image</label>
-              <div className="mt-1 flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  placeholder="/Settings/Logos/AakashFoundationLogo.png"
-                  value={siteLogo.secondaryLogoUrl}
-                  onChange={(e) => setSiteLogo((p) => ({ ...p, secondaryLogoUrl: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-2 text-xs font-medium outline-none text-slate-500 cursor-not-allowed select-all"
-                />
-                <label className="inline-flex cursor-pointer items-center gap-1 shrink-0 rounded-xl bg-[#1a5d9c] px-3 py-2 text-xs font-bold text-white hover:bg-[#102a4c] transition shadow-xs">
-                  {uploadingSetting === "secondaryLogoUrl" ? <LoaderCircle size={14} className="animate-spin" /> : <UploadCloud size={14} />}
-                  <span>{uploadingSetting === "secondaryLogoUrl" ? "Uploading…" : "Upload"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleDirectSettingFileUpload("secondaryLogoUrl", file);
-                    }}
-                    className="hidden"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setGalleryPickerField("secondaryLogoUrl")}
-                  className="inline-flex items-center gap-1.5 shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
-                >
-                  <Image size={14} className="text-amber-500" />
-                  <span>Gallery</span>
-                </button>
-                {Boolean(siteLogo.secondaryLogoUrl) && (
-                  <button
-                    type="button"
-                    title="Remove secondary logo"
-                    onClick={() => setSiteLogo((p) => ({ ...p, secondaryLogoUrl: "" }))}
-                    className="inline-flex items-center p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 pt-1">
-              <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 select-none">
-                <input
-                  type="checkbox"
-                  checked={siteLogo.showSecondaryLogo !== false}
-                  onChange={(e) => setSiteLogo((p) => ({ ...p, showSecondaryLogo: e.target.checked }))}
-                  className="h-4 w-4 rounded-md border-slate-300 text-[#1a5d9c] focus:ring-[#1a5d9c]"
-                />
-                Show Secondary / Foundation Logo in Header
-              </label>
-            </div>
-            */}
           </div>
 
           <div className="flex flex-col justify-center space-y-3 rounded-2xl border border-slate-200/90 bg-slate-50/80 p-5 sm:p-6 shadow-2xs">
@@ -1270,25 +1167,6 @@ export function HeaderFooterSettingsCard({
                     {siteLogo.logoText || "Indian Public School"}
                   </div>
                 )}
-
-                {/* Secondary Logo Preview - Commented out as requested
-                {siteLogo.showSecondaryLogo !== false && siteLogo.secondaryLogoUrl && (
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="h-7 w-[1.5px] bg-slate-200 rounded-full" />
-                    <img
-                      src={imageUrl(siteLogo.secondaryLogoUrl)}
-                      alt="Secondary Logo Preview"
-                      className="h-8 max-h-10 w-auto object-contain"
-                      onError={(e) => {
-                        const target = e.currentTarget as HTMLImageElement;
-                        if (!target.src.includes("AakashFoundationLogo.png")) {
-                          target.src = imageUrl(DEFAULT_SECONDARY_LOGO);
-                        }
-                      }}
-                    />
-                  </div>
-                )}
-                */}
               </div>
             </div>
             <p className="text-[11px] text-slate-500 italic text-center sm:text-left">
@@ -1421,6 +1299,7 @@ export function HeaderFooterSettingsCard({
                       accept="image/*"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = "";
                         if (file) void handleDirectSettingFileUpload("badgeUrl", file);
                       }}
                       className="hidden"
@@ -1675,6 +1554,7 @@ export function HeaderFooterSettingsCard({
                       accept="image/*"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = "";
                         if (file) void handleDirectSettingFileUpload("trustLogoUrl", file);
                       }}
                       className="hidden"
@@ -1815,266 +1695,6 @@ export function HeaderFooterSettingsCard({
         </div>
       )}
 
-      {/* Tab 4: Academic Partner - Commented out as requested (Preserved for easy restoration) */}
-      {false && activeTab === "partner" && (
-        <div className="mt-5 space-y-4">
-          {/* Card Control Bar: Active/Inactive Switch & Delete/Restore Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setAcademicPartner((p) => ({ ...p, enabled: !p.enabled }))}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  academicPartner.enabled ? "bg-emerald-600" : "bg-slate-300"
-                }`}
-                title="Toggle Active / Inactive status"
-              >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                    academicPartner.enabled ? "translate-x-5" : "translate-x-0"
-                  }`}
-                />
-              </button>
-              <div className="flex items-center gap-2">
-                <span className={`inline-block h-2 w-2 rounded-full ${academicPartner.enabled ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} />
-                <span className="text-xs font-bold text-slate-800">
-                  {academicPartner.enabled ? "Card Status: Active (Visible in Footer)" : "Card Status: Inactive / Disabled (Hidden from Footer)"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setAcademicPartner({ ...DEFAULT_ACADEMIC_PARTNER })}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition shadow-2xs cursor-pointer"
-                title="Restore original Academic Partner defaults"
-              >
-                <RotateCcw size={13} />
-                <span>Restore Default</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm("Clear and disable Academic Partner card from footer?")) {
-                    setAcademicPartner({
-                      title: "",
-                      subtitle: "",
-                      logoUrl: "",
-                      description: "",
-                      linkUrl: "",
-                      buttonText: "",
-                      enabled: false,
-                    });
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition shadow-2xs cursor-pointer"
-                title="Clear content and disable card"
-              >
-                <Trash2 size={13} />
-                <span>Clear / Delete Card</span>
-              </button>
-            </div>
-          </div>
-
-          {!academicPartner.enabled && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 font-medium">
-              <EyeOff size={16} className="text-amber-700 shrink-0" />
-              <span>
-                <strong>Card is Inactive / Disabled:</strong> This badge will <strong>not</strong> be displayed on the public website footer. Toggle the switch above to make it Active.
-              </span>
-            </div>
-          )}
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-bold text-slate-700">Partner Title</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Aakash Institute Partner"
-                  value={academicPartner.title}
-                  onChange={(e) => setAcademicPartner((p) => ({ ...p, title: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#1a5d9c]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700">Subtitle / Tagline</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Our Academic Partner"
-                  value={academicPartner.subtitle}
-                  onChange={(e) => setAcademicPartner((p) => ({ ...p, subtitle: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#1a5d9c]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700">Partner Logo Image</label>
-                <div className="mt-1 flex items-center gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    placeholder="Upload or choose from gallery"
-                    value={academicPartner.logoUrl}
-                    onChange={(e) => setAcademicPartner((p) => ({ ...p, logoUrl: e.target.value }))}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-2 text-xs font-medium outline-none text-slate-500 cursor-not-allowed select-all"
-                  />
-                  <label className="inline-flex cursor-pointer items-center gap-1 shrink-0 rounded-xl bg-[#1a5d9c] px-3 py-2 text-xs font-bold text-white hover:bg-[#102a4c] transition shadow-xs">
-                    {uploadingSetting === "partnerLogoUrl" ? <LoaderCircle size={14} className="animate-spin" /> : <UploadCloud size={14} />}
-                    <span>{uploadingSetting === "partnerLogoUrl" ? "Uploading…" : "Upload"}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void handleDirectSettingFileUpload("partnerLogoUrl", file);
-                      }}
-                      className="hidden"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setGalleryPickerField("partnerLogoUrl")}
-                    className="inline-flex items-center gap-1.5 shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer shadow-2xs"
-                  >
-                    <Image size={14} className="text-amber-500" />
-                    <span>Gallery</span>
-                  </button>
-                  {Boolean(academicPartner.logoUrl) && (
-                    <button
-                      type="button"
-                      title="Clear partner logo"
-                      onClick={() => setAcademicPartner((p) => ({ ...p, logoUrl: "" }))}
-                      className="inline-flex items-center p-2 rounded-xl border border-slate-200 text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700">Description</label>
-                <textarea
-                  rows={2}
-                  placeholder="e.g. Integrated coaching and foundation programs for NEET, IIT-JEE and competitive examinations."
-                  value={academicPartner.description}
-                  onChange={(e) => setAcademicPartner((p) => ({ ...p, description: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#1a5d9c]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700">Action Button Label (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Explore Courses"
-                  value={academicPartner.buttonText || ""}
-                  onChange={(e) => setAcademicPartner((p) => ({ ...p, buttonText: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-xs outline-none focus:border-[#1a5d9c]"
-                />
-              </div>
-              <ActionLinkPicker
-                label="Action Link URL"
-                value={academicPartner.linkUrl}
-                onChange={(val) => setAcademicPartner((p) => ({ ...p, linkUrl: val }))}
-                availablePages={brandingPageOptions}
-                placeholder="e.g. /academics/courses-offered"
-              />
-              <div className="pt-2">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={saveSettings}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1a5d9c] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#124c81] transition cursor-pointer disabled:opacity-60"
-                >
-                  {saving ? <LoaderCircle size={14} className="animate-spin" /> : <Save size={14} />}
-                  <span>{saving ? "Saving Changes…" : "Save Changes"}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Live Footer Preview */}
-            <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-slate-200 bg-slate-900 p-5 text-white shadow-inner">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                  <Eye size={14} /> Live Footer Card Preview
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                    academicPartner.enabled
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                      : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                  }`}
-                >
-                  {academicPartner.enabled ? "Visible in Footer" : "Hidden (Inactive)"}
-                </span>
-              </div>
-
-              <div
-                className={`relative flex items-start gap-4 rounded-2xl border border-white/15 bg-white/5 p-4 backdrop-blur-xs transition ${
-                  !academicPartner.enabled ? "opacity-50 grayscale" : "border-amber-400/30"
-                }`}
-              >
-                {!academicPartner.enabled && (
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-slate-950/75 p-3 text-center backdrop-blur-2xs">
-                    <EyeOff size={22} className="text-rose-400 mb-1" />
-                    <span className="text-xs font-bold text-rose-200">Card Currently Inactive</span>
-                    <button
-                      type="button"
-                      onClick={() => setAcademicPartner((p) => ({ ...p, enabled: true }))}
-                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 transition"
-                    >
-                      <Power size={11} /> Activate Card
-                    </button>
-                  </div>
-                )}
-
-                <div className="size-14 rounded-xl bg-white/10 p-1.5 shrink-0 flex items-center justify-center">
-                  {academicPartner.logoUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={imageUrl(academicPartner.logoUrl)} alt="" className="size-full object-contain" />
-                  ) : (
-                    <div className="grid size-11 place-items-center rounded-lg bg-amber-400/20 text-amber-300 font-bold text-xs">
-                      <GraduationCap size={22} />
-                    </div>
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-bold tracking-wider text-amber-400 uppercase">
-                      {academicPartner.subtitle || "Our Academic Partner"}
-                    </span>
-                    <i className="bi bi-briefcase text-amber-400 text-[14px]"></i>
-                  </div>
-                  <h4 className="mt-0.5 text-sm font-semibold text-white truncate">
-                    {academicPartner.title || "(No Partner Title Set)"}
-                  </h4>
-                  {Boolean(academicPartner.description) && (
-                    <p className="mt-1 text-xs text-white/70 line-clamp-2 leading-relaxed">
-                      {academicPartner.description}
-                    </p>
-                  )}
-                  {Boolean(academicPartner.linkUrl) && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400">
-                        {academicPartner.buttonText || "Explore Courses"} &rarr;
-                      </span>
-                      <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] text-amber-200/90 border border-white/10">
-                        Target: {academicPartner.linkUrl}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <p className="text-[11px] text-white/50 italic">
-                Shows exact layout &amp; design as rendered in the website footer.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
       {galleryPickerField && (
         <CloudinaryGalleryModal
           isOpen={Boolean(galleryPickerField)}
@@ -2083,7 +1703,6 @@ export function HeaderFooterSettingsCard({
             if (galleryPickerField === "logoUrl") setSiteLogo((p) => ({ ...p, logoUrl: url }));
             if (galleryPickerField === "badgeUrl") setCertifiedBoard((p) => ({ ...p, badgeUrl: url }));
             if (galleryPickerField === "trustLogoUrl") setTrustBoard((p) => ({ ...p, logoUrl: url }));
-            if (galleryPickerField === "partnerLogoUrl") setAcademicPartner((p) => ({ ...p, logoUrl: url }));
             setGalleryPickerField(null);
           }}
         />

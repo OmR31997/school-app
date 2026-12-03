@@ -520,9 +520,8 @@ export function HomeLayoutEditorModal({
     }
     const waObj = { ...(finalVal.whatsapp || currentIdentity.whatsapp || {}) };
     const popupObj = { ...(currentIdentity.popupBanner || {}), ...(finalVal.popupBanner || {}) };
-    const certObj = { ...(finalVal.certified_board || currentIdentity.certified_board || {}) };
-    const trustObj = { ...(finalVal.trust_board || currentIdentity.trust_board || {}) };
-    const partnerObj = { ...(finalVal.academic_partner || currentIdentity.academic_partner || {}) };
+    const certObj = { ...(finalVal.certified_board || {}) };
+    const trustObj = { ...(finalVal.trust_board || {}) };
 
     firstHome.identity = {
       ...currentIdentity,
@@ -530,11 +529,11 @@ export function HomeLayoutEditorModal({
       footer: footerObj,
       whatsapp: waObj,
       popupBanner: popupObj,
-      certified_board: certObj,
-      trust_board: trustObj,
-      academic_partner: partnerObj,
     };
     delete firstHome.identity.site_logo;
+    delete firstHome.identity.certified_board;
+    delete firstHome.identity.trust_board;
+    delete firstHome.identity.academic_partner;
     delete (firstHome as any).site_logo;
 
     const sec1 = firstHome["section-1"];
@@ -580,9 +579,9 @@ export function HomeLayoutEditorModal({
       site_logo: logoObj,
       certified_board: certObj,
       trust_board: trustObj,
-      academic_partner: partnerObj,
       home: homeList,
     };
+    delete (finalVal as any).academic_partner;
 
     try {
       await onSave(

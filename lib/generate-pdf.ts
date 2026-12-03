@@ -41,8 +41,6 @@ export interface GeneratePdfOptions {
     email?: string;
     website?: string;
     logoUrl?: string;
-    secondaryLogoUrl?: string;
-    showSecondaryLogo?: boolean;
   };
   sections: Array<{
     title: string;
@@ -90,8 +88,6 @@ export function generatePdfDocument(opts: GeneratePdfOptions): GeneratedPdfResul
     email: school.email,
     website: school.website,
     logoUrl: school.logoUrl,
-    secondaryLogoUrl: school.secondaryLogoUrl,
-    showSecondaryLogo: school.showSecondaryLogo,
     sections: templateSections,
   });
 
@@ -143,8 +139,6 @@ export function generateDisclosurePdf(opts: {
   schoolCode?: string;
   pageTitle?: string;
   logoUrl?: string;
-  secondaryLogoUrl?: string;
-  showSecondaryLogo?: boolean;
   autoDownload?: boolean;
 }): GeneratedPdfResult {
   const html = generateDisclosureHtmlTemplate(opts);

@@ -40,7 +40,6 @@ export const SITE_CONFIG = {
 export const DEFAULT_ASSETS = {
   heroImage: "/assets/Settings/Home/Hero-5.png",
   logo: "/assets/Settings/Logos/IPSLogo.png",
-  secondaryLogo: "/assets/Settings/Logos/AakashFoundationLogo.png",
   crestLogo: "/assets/Settings/Logos/IPSStandardLogo.png",
   popupImage: "/assets/Settings/Home/PopUp.jpg",
   introVideo: "/Videos/file_feszan.mp4",

@@ -43,8 +43,6 @@ export interface PdfTemplateData {
   email?: string;
   website?: string;
   logoUrl?: string;
-  secondaryLogoUrl?: string;
-  showSecondaryLogo?: boolean;
   sections: PdfTemplateSection[];
 }
 
@@ -66,8 +64,6 @@ export function generatePdfHtmlTemplate(data: PdfTemplateData): string {
     email = "info@indianpublicschool.in",
     website = "https://ips-web.ezsoftapp.in",
     logoUrl = "/assets/Settings/Logos/IPSLogo.png",
-    // secondaryLogoUrl = "/assets/Settings/Logos/AakashFoundationLogo.png",
-    // showSecondaryLogo = true,
     sections = [],
   } = data;
 
@@ -251,18 +247,6 @@ export function generatePdfHtmlTemplate(data: PdfTemplateData): string {
     }
     .logo-main {
       height: 46px;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .logo-divider {
-      width: 1.5px;
-      height: 38px;
-      background: #cbd5e1;
-      border-radius: 2px;
-    }
-    .logo-sec {
-      height: 40px;
       width: auto;
       object-fit: contain;
       display: block;
@@ -473,12 +457,6 @@ export function generatePdfHtmlTemplate(data: PdfTemplateData): string {
     <header class="header-container">
       <div class="header-logos">
         <img src="${logoUrl}" alt="${schoolName}" class="logo-main" onerror="this.style.display='none'" />
-        ${/* Aakash / Secondary Partner Logo - Temporarily commented out (Preserved for easy restoration)
-        showSecondaryLogo && secondaryLogoUrl
-          ? `<div class="logo-divider"></div>
-               <img src="${secondaryLogoUrl}" alt="Educational Partner" class="logo-sec" onerror="this.style.display='none'" />`
-          : ""
-        */ ""}
       </div>
       <div class="header-address">
         <div>${address}</div>
@@ -546,8 +524,6 @@ export function generateDisclosureHtmlTemplate(opts: {
   schoolCode?: string;
   pageTitle?: string;
   logoUrl?: string;
-  secondaryLogoUrl?: string;
-  showSecondaryLogo?: boolean;
 }): string {
   const {
     sections,
@@ -556,8 +532,6 @@ export function generateDisclosureHtmlTemplate(opts: {
     schoolCode = "15389",
     pageTitle = "Mandatory Public Disclosure (Appendix - IX)",
     logoUrl = "/assets/Settings/Logos/IPSLogo.png",
-    secondaryLogoUrl = "/assets/Settings/Logos/AakashFoundationLogo.png",
-    showSecondaryLogo = true,
   } = opts;
 
   // Map disclosure sections into template section format
@@ -593,8 +567,6 @@ export function generateDisclosureHtmlTemplate(opts: {
     affiliationNo,
     schoolCode,
     logoUrl,
-    secondaryLogoUrl,
-    showSecondaryLogo,
     sections: mappedSections,
   });
 }

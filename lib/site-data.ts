@@ -11,7 +11,6 @@ import {
 
 export const DEFAULT_HERO_IMAGE = DEFAULT_ASSETS.heroImage;
 export const DEFAULT_LOGO = DEFAULT_ASSETS.logo;
-export const DEFAULT_SECONDARY_LOGO = DEFAULT_ASSETS.secondaryLogo;
 export const DEFAULT_CREST_LOGO = DEFAULT_ASSETS.crestLogo;
 export const DEFAULT_INTRO_VIDEO = DEFAULT_ASSETS.introVideo;
 
@@ -19,8 +18,6 @@ export type SiteRecord = ApiRecord;
 
 export interface SiteLogoSetting {
   logoUrl?: string;
-  secondaryLogoUrl?: string;
-  showSecondaryLogo?: boolean;
   logoText?: string;
   logoSubText?: string;
   [key: string]: unknown;
@@ -39,15 +36,6 @@ export interface CertifiedBoardSetting {
 export interface TrustBoardSetting {
   trustName?: string;
   regNo?: string;
-  logoUrl?: string;
-  description?: string;
-  linkUrl?: string;
-  enabled?: boolean;
-}
-
-export interface AcademicPartnerSetting {
-  title?: string;
-  subtitle?: string;
   logoUrl?: string;
   description?: string;
   linkUrl?: string;
@@ -197,7 +185,6 @@ export interface SiteData {
   site_logo?: SiteLogoSetting;
   certified_board?: CertifiedBoardSetting;
   trust_board?: TrustBoardSetting;
-  academic_partner?: AcademicPartnerSetting;
   developer?: DeveloperSetting;
   backendConnected?: boolean;
   whatsapp?: WhatsAppSetting;

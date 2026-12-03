@@ -9,7 +9,6 @@ export interface StaticSchoolSettings {
   site_logo?: any;
   certified_board?: any;
   trust_board?: any;
-  academic_partner?: any;
   developer?: any;
   menuItems?: any[];
   menuitems?: any[];

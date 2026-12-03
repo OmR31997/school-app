@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Building2, Facebook, GraduationCap, Instagram, Linkedin, ShieldCheck, Youtube } from "lucide-react";
+import { Award, Building2, Facebook, Instagram, Linkedin, ShieldCheck, Youtube } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "@/components/site/Reveal";
 import { cn, ensureExternalUrl, formatHref, isExternalUrl } from "@/lib/utils";
-import { buildMenuHierarchy, DEFAULT_LOGO, DEFAULT_SECONDARY_LOGO, homeData, imageUrl, isBannerLogoUrl, text, type DeveloperSetting } from "@/lib/site-data";
+import { buildMenuHierarchy, DEFAULT_LOGO, homeData, imageUrl, isBannerLogoUrl, text, type DeveloperSetting } from "@/lib/site-data";
 import { useSiteData } from "@/components/site/SiteDataProvider";
 import { API_URL, checkBackendHealth } from "@/lib/api-client";
 import { openAdmissionModal } from "@/components/site/AdmissionApplicationModal";
@@ -191,45 +191,26 @@ export function Footer() {
   const displayBrandTitle = (siteLogo.logoText ? String(siteLogo.logoText).trim() : "") || text(footerConfig.logoText) || (headerConfig.logoText ? String(headerConfig.logoText).trim() : "") || brandTitle;
   const displayBrandSubTitle = (siteLogo.logoSubText ? String(siteLogo.logoSubText).trim() : "") || text(footerConfig.logoSubText) || (headerConfig.logoSubText ? String(headerConfig.logoSubText).trim() : "") || brandSubTitle;
 
-  const rawSecondaryLogoUrl =
-    (siteLogo.secondaryLogoUrl ? String(siteLogo.secondaryLogoUrl).trim() : "") ||
-    text(footerConfig.secondaryLogoUrl) ||
-    (headerConfig.secondaryLogoUrl ? String(headerConfig.secondaryLogoUrl).trim() : "") ||
-    (isBackendConnected ? "" : DEFAULT_SECONDARY_LOGO);
-  const secondaryLogoUrl = rawSecondaryLogoUrl ? imageUrl(rawSecondaryLogoUrl) : "";
-  const showSecondaryLogo = siteLogo.showSecondaryLogo !== false && (footerConfig as any).showSecondaryLogo !== false;
-
-  const certifiedBoard = (homeIdentity.certified_board as Record<string, unknown>) || (siteData?.certified_board as Record<string, unknown>) || (footerConfig.certified_board as Record<string, unknown>) || {};
+  const certifiedBoard = (siteData?.certified_board as Record<string, unknown>) || {};
   const certifiedEnabled =
     certifiedBoard.enabled !== false &&
     Boolean(certifiedBoard.title || certifiedBoard.badgeUrl || certifiedBoard.code);
 
-  const trustBoard = (homeIdentity.trust_board as Record<string, unknown>) || (siteData?.trust_board as Record<string, unknown>) || (footerConfig.trust_board as Record<string, unknown>) || {};
+  const trustBoard = (siteData?.trust_board as Record<string, unknown>) || {};
   const trustEnabled =
     trustBoard.enabled !== false &&
     Boolean(trustBoard.trustName || trustBoard.logoUrl || trustBoard.regNo);
 
-  // Academic Partner - Temporarily commented out (Preserved for easy restoration)
-  /*
-  const academicPartner = (homeIdentity.academic_partner as Record<string, unknown>) || (siteData?.academic_partner as Record<string, unknown>) || (footerConfig.academic_partner as Record<string, unknown>) || {};
-  const partnerEnabled =
-    academicPartner.enabled !== false &&
-    Boolean(academicPartner.title || academicPartner.logoUrl);
-  */
-  const partnerEnabled = false;
-
-  const enabledCardsCount = (certifiedEnabled ? 1 : 0) + (trustEnabled ? 1 : 0) + (partnerEnabled ? 1 : 0);
+  const enabledCardsCount = (certifiedEnabled ? 1 : 0) + (trustEnabled ? 1 : 0);
   const gridCardsClass =
     enabledCardsCount === 1
       ? "max-w-xl mx-auto"
-      : enabledCardsCount === 2
-      ? "grid gap-6 md:grid-cols-2 max-w-5xl mx-auto"
-      : "grid gap-6 sm:grid-cols-2 lg:grid-cols-3";
+      : "grid gap-6 md:grid-cols-2 max-w-5xl mx-auto";
 
   return (
     <footer className="surface-navy pt-16 pb-8">
       <div className="container-page">
-        {(certifiedEnabled || trustEnabled || partnerEnabled) && (
+        {(certifiedEnabled || trustEnabled) && (
           <div className="mb-12 border-b border-navy-foreground/15 pb-10">
             <div className={gridCardsClass}>
               {certifiedEnabled && (
@@ -341,59 +322,6 @@ export function Footer() {
                   </div>
                 </Reveal>
               )}
-
-              {/* Academic Partner Card - Temporarily commented out (Preserved for easy restoration)
-              {partnerEnabled && (
-                <Reveal delay={0.2} className="h-full">
-                  <div className="flex items-start gap-4 sm:gap-5 rounded-2xl border border-navy-foreground/20 bg-white/5 p-5 sm:p-6 backdrop-blur-xs transition-all duration-300 hover:border-gold/30 hover:bg-white/[0.07] h-full shadow-xs">
-                    <SmartFileThumbnail
-                      url={academicPartner.logoUrl ? imageUrl(String(academicPartner.logoUrl)) : null}
-                      alt={String(academicPartner.title || "Academic Partner")}
-                      className="size-14 rounded-xl object-contain bg-white/10 p-1.5 shrink-0"
-                      fallbackIcon={
-                        <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-gold/20 text-gold">
-                          <GraduationCap className="size-6" />
-                        </div>
-                      }
-                    />
-                    <div className="flex flex-col flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-bold tracking-wider text-gold uppercase">
-                          {String(academicPartner.subtitle || "Our Academic Partner")}
-                        </span>
-                        <i className="bi bi-briefcase text-gold text-[14px]"></i>
-                      </div>
-                      <h4 className="mt-1 text-sm sm:text-base font-semibold text-navy-foreground">
-                        {String(academicPartner.title || "Aakash Institute Partner")}
-                      </h4>
-                      {Boolean(academicPartner.description) && (
-                        <p className="mt-1 text-xs text-navy-foreground/70 leading-relaxed">
-                          {String(academicPartner.description)}
-                        </p>
-                      )}
-                      {Boolean(academicPartner.linkUrl) && (() => {
-                        const href = formatHref(String(academicPartner.linkUrl));
-                        const isExt = isExternalUrl(href);
-                        const labelText = String(academicPartner.buttonText || "Explore Courses");
-                        return (
-                          <div className="mt-auto pt-3">
-                            {isExt ? (
-                              <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-gold transition-transform hover:translate-x-1">
-                                {labelText} &rarr;
-                              </a>
-                            ) : (
-                              <Link href={href} className="inline-flex items-center gap-1 text-xs font-semibold text-gold transition-transform hover:translate-x-1">
-                                {labelText} &rarr;
-                              </Link>
-                            )}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                </Reveal>
-              )}
-              */}
             </div>
           </div>
         )}

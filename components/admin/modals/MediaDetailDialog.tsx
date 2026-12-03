@@ -385,10 +385,8 @@ export function MediaDetailDialog({
       if (itemValue && typeof itemValue === "object") {
         const vObj = itemValue as Record<string, any>;
         if (typeof vObj.logoUrl === "string" && vObj.logoUrl) list.push(vObj.logoUrl);
-        if (typeof vObj.secondaryLogoUrl === "string" && vObj.secondaryLogoUrl) list.push(vObj.secondaryLogoUrl);
         if (typeof vObj.badgeUrl === "string" && vObj.badgeUrl) list.push(vObj.badgeUrl);
         if (typeof vObj.trustLogoUrl === "string" && vObj.trustLogoUrl) list.push(vObj.trustLogoUrl);
-        if (typeof vObj.partnerLogoUrl === "string" && vObj.partnerLogoUrl) list.push(vObj.partnerLogoUrl);
         if (typeof vObj.fileUrl === "string" && vObj.fileUrl) list.push(vObj.fileUrl);
         if (typeof vObj.url === "string" && vObj.url) list.push(vObj.url);
       }

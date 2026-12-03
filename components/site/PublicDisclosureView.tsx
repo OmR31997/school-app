@@ -26,7 +26,7 @@ import { FileViewerModal } from "@/components/ui/FileViewerModal";
 import { getAssetUrl, isExternalUrl } from "@/lib/utils";
 import { isPdfFile, isDocumentFile } from "@/lib/file-preview";
 import { getSectionBadge } from "@/lib/sequence-serializer";
-import { DEFAULT_HERO_IMAGE, DEFAULT_CREST_LOGO, DEFAULT_SECONDARY_LOGO, homeData, imageUrl, isBannerLogoUrl } from "@/lib/site-data";
+import { DEFAULT_HERO_IMAGE, DEFAULT_CREST_LOGO, homeData, imageUrl, isBannerLogoUrl } from "@/lib/site-data";
 import { useSiteData } from "@/components/site/SiteDataProvider";
 import { generateDisclosureHtmlTemplate } from "@/lib/pdf-template";
 
@@ -85,12 +85,6 @@ export function PublicDisclosureView({
     (headerConfig.logoUrl ? String(headerConfig.logoUrl).trim() : "") ||
     "/assets/Settings/Logos/IPSLogo.png";
 
-  const rawSecLogo = (siteLogo.secondaryLogoUrl ? String(siteLogo.secondaryLogoUrl).trim() : "") ||
-    (headerConfig.secondaryLogoUrl ? String(headerConfig.secondaryLogoUrl).trim() : "") ||
-    DEFAULT_SECONDARY_LOGO;
-
-  const showSec = siteLogo.showSecondaryLogo !== false && headerConfig.showSecondaryLogo !== false;
-
   const [sections] = useState<DisclosureSectionData[]>(initialSections);
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
     // Default all expanded
@@ -122,8 +116,6 @@ export function PublicDisclosureView({
         schoolCode,
         pageTitle,
         logoUrl: imageUrl(bannerLogo) || "/assets/Settings/Logos/IPSLogo.png",
-        secondaryLogoUrl: imageUrl(rawSecLogo) || DEFAULT_SECONDARY_LOGO,
-        showSecondaryLogo: showSec,
       });
       setPreviewUrl(null);
       setPreviewHtml(html);
@@ -131,7 +123,7 @@ export function PublicDisclosureView({
     } catch (err) {
       console.error("Failed to generate document print template:", err);
     }
-  }, [sections, schoolName, affiliationNo, schoolCode, pageTitle, bannerLogo, rawSecLogo, showSec]);
+  }, [sections, schoolName, affiliationNo, schoolCode, pageTitle, bannerLogo]);
 
   const allExpanded = useMemo(() => {
     return sections.length > 0 && sections.every((s) => expandedSections[s.sectionKey] !== false);
