@@ -38,14 +38,15 @@ interface HomeQuickCardsTabProps {
 interface CardIconPreviewProps {
   src: string;
   alt: string;
+  fallback?: React.ReactNode;
 }
 
-export function CardIconPreview({ src, alt }: CardIconPreviewProps) {
+export function CardIconPreview({ src, alt, fallback }: CardIconPreviewProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resolvedSrc = src ? getAssetUrl(src) : "";
 
   if (!resolvedSrc || failedSrc === resolvedSrc) {
-    return <ImageIcon size={16} className="text-slate-400" />;
+    return <>{fallback ?? <ImageIcon size={16} className="text-slate-400" />}</>;
   }
 
   return (

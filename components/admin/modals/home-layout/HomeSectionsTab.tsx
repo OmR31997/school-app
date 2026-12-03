@@ -17,6 +17,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { getAssetUrl, formatHref } from "@/lib/utils";
+import { CardIconPreview } from "./HomeQuickCardsTab";
 
 interface HomeSectionsTabProps {
   activeTab: string;
@@ -326,22 +327,19 @@ export function HomeSectionsTab({
                             className="size-10 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-amber-50/70 grid place-items-center shadow-2xs"
                             title={iconUrl ? "Custom Icon" : idx === 0 ? "Default Target Icon" : "Default Compass Icon"}
                           >
-                            {iconUrl ? (
-                              <img
-                                src={getAssetUrl(iconUrl)}
-                                alt="Icon"
-                                className="size-6 object-contain"
-                                onError={(e) => {
-                                  (e.target as HTMLElement).style.display = "none";
-                                }}
-                              />
-                            ) : idx === 0 ? (
-                              <Target size={18} className="text-amber-700" />
-                            ) : idx === 1 ? (
-                              <Compass size={18} className="text-amber-700" />
-                            ) : (
-                              <ImageIcon size={18} className="text-slate-400" />
-                            )}
+                            <CardIconPreview
+                              src={iconUrl}
+                              alt="Icon"
+                              fallback={
+                                idx === 0 ? (
+                                  <Target size={18} className="text-amber-700" />
+                                ) : idx === 1 ? (
+                                  <Compass size={18} className="text-amber-700" />
+                                ) : (
+                                  <ImageIcon size={18} className="text-slate-400" />
+                                )
+                              }
+                            />
                           </div>
 
                           {/* URL input */}
@@ -736,19 +734,8 @@ export function HomeSectionsTab({
 
                       <div className="flex items-center gap-2">
                         {/* Thumbnail Preview */}
-                        <div className="size-9 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-[#123B70] grid place-items-center shadow-2xs">
-                          {currentIcon ? (
-                            <img
-                              src={getAssetUrl(currentIcon)}
-                              alt="Icon Preview"
-                              className="size-6 object-contain brightness-0 invert"
-                              onError={(e) => {
-                                (e.target as HTMLElement).style.display = "none";
-                              }}
-                            />
-                          ) : (
-                            <ImageIcon size={16} className="text-slate-300" />
-                          )}
+                        <div className="size-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 grid place-items-center shadow-2xs">
+                          <CardIconPreview src={currentIcon} alt="Icon Preview" />
                         </div>
 
                         {/* Upload & Gallery Buttons */}
