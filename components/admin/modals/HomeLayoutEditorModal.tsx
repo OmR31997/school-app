@@ -22,7 +22,7 @@ import { RecordItem } from "../types/admin.types";
 import { API_URL } from "../config/admin.config";
 import { useAuth } from "@/contexts/auth-context";
 import { HomeHeroTab } from "./home-layout/HomeHeroTab";
-import { HomeQuickCardsTab } from "./home-layout/HomeQuickCardsTab";
+import { HomeQuickCardsTab, CardIconPreview } from "./home-layout/HomeQuickCardsTab";
 import { AnimatePresence } from "motion/react";
 import { CloudinaryGalleryModal } from "@/components/admin/CloudinaryGalleryModal";
 import { AdmissionEnquiryForm } from "@/components/site/AdmissionEnquiryForm";
@@ -2694,19 +2694,8 @@ export function HomeLayoutEditorModal({
 
                           <div className="flex items-center gap-2">
                             {/* Thumbnail Preview */}
-                            <div className="size-9 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-[#123B70] grid place-items-center shadow-2xs">
-                              {currentIcon ? (
-                                <img
-                                  src={getAssetUrl(currentIcon)}
-                                  alt="Icon Preview"
-                                  className="size-6 object-contain brightness-0 invert"
-                                  onError={(e) => {
-                                    (e.target as HTMLElement).style.display = "none";
-                                  }}
-                                />
-                              ) : (
-                                <ImageIcon size={16} className="text-slate-300" />
-                              )}
+                            <div className="size-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 grid place-items-center shadow-2xs">
+                              <CardIconPreview src={currentIcon} alt="Icon Preview" />
                             </div>
 
                             {/* Upload & Gallery Buttons */}

@@ -40,7 +40,7 @@ interface CardIconPreviewProps {
   alt: string;
 }
 
-function CardIconPreview({ src, alt }: CardIconPreviewProps) {
+export function CardIconPreview({ src, alt }: CardIconPreviewProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resolvedSrc = src ? getAssetUrl(src) : "";
 
