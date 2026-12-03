@@ -340,15 +340,11 @@ export function CloudinaryGalleryModal({
     const fetchGalleryMedia = async () => {
       setLoading(true);
       try {
-        const [galleryRes, cdnRes] = await Promise.all([
-          getOptionalApi<any>("/gallery?limit=500"),
-          getOptionalApi<any>("/uploads/cloudinary-resources"),
-        ]);
+        const galleryRes = await getOptionalApi<any>("/gallery?limit=1000");
         let dbItems = unwrapCollection<any>(galleryRes);
-        let cdnItems = unwrapCollection<any>(cdnRes);
 
         // Fallback to offline collections ONLY when backend API failed / is unreachable
-        if (!galleryRes && !cdnRes) {
+        if (!galleryRes) {
           try {
             const fallbackRes = await fetch("/collections/galleries.json");
             if (fallbackRes.ok) {
@@ -360,10 +356,7 @@ export function CloudinaryGalleryModal({
           } catch {}
         }
 
-        const combinedRaw = [
-          ...(Array.isArray(dbItems) ? dbItems : []),
-          ...(Array.isArray(cdnItems) ? cdnItems : []),
-        ];
+        const combinedRaw = Array.isArray(dbItems) ? dbItems : [];
 
         const fetchedMedia: MediaItem[] = combinedRaw.flatMap(
           (item: any, idx: number): MediaItem[] => {
@@ -391,7 +384,7 @@ export function CloudinaryGalleryModal({
                   `Gallery Media #${idx + 1}${urls.length > 1 ? ` (${uIdx + 1})` : ""}`,
                 category,
                 directory: dir,
-                source: item.isCdnResource || item.resource_type ? "cloudinary" : "database",
+                source: "database",
               });
             });
           }

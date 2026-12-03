@@ -57,6 +57,7 @@ export function HomeLayoutEditorModal({
   allSectionPages = [],
   onClose,
   onSave,
+  onSectionSaved,
 }: {
   token: string;
   record: RecordItem | null;
@@ -65,6 +66,7 @@ export function HomeLayoutEditorModal({
   allSectionPages?: RecordItem[];
   onClose: () => void;
   onSave: (value: Record<string, unknown>, options?: { keepOpen?: boolean }) => void | Promise<void>;
+  onSectionSaved?: () => void | Promise<void>;
 }) {
   const { token: contextToken } = useAuth();
   const activeToken = token || contextToken;
@@ -142,7 +144,16 @@ export function HomeLayoutEditorModal({
     }
   };
 
-  const handleCloseModal = () => {
+  const handleCloseModal = async () => {
+    if (isDirty && !isSavingSection) {
+      const shouldSave = window.confirm(
+        `You have unsaved changes in "${EDITOR_TABS.find((t) => t.id === activeTab)?.label || activeTab}". Save before closing?`
+      );
+      if (shouldSave) {
+        const saved = await handleSaveActiveSection(activeTab);
+        if (!saved) return;
+      }
+    }
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => { });
     }
@@ -173,11 +184,8 @@ export function HomeLayoutEditorModal({
 
     let isMounted = true;
     const fetchLiveBackendDatasource = async () => {
-      if (record && record.value && typeof record.value === "object" && "home" in (record.value as any)) {
-        return;
-      }
       try {
-        const res = await http.get(`${API_URL}/school-settings/datasource`);
+        const res = await http.get(`${API_URL}/school-settings/datasource?t=${Date.now()}`);
         const data = res.data?.data ?? res.data;
         const cleanData = data?.value ?? data;
         if (isMounted && cleanData && typeof cleanData === "object" && "home" in cleanData && Array.isArray(cleanData.home)) {
@@ -380,10 +388,15 @@ export function HomeLayoutEditorModal({
 
   const updateHome = (updater: (prevHomeObj: any) => any) => {
     setIsDirty(true);
-    const updatedHomeObj = updater({ ...homeObj });
-    const updatedDs = { ...datasource, home: [updatedHomeObj] };
-    setDatasource(updatedDs);
-    setJsonText(JSON.stringify(updatedDs, null, 2));
+    setDatasource((prev: any) => {
+      const prevHomeList = Array.isArray(prev?.home) ? [...prev.home] : [{}];
+      const currentHomeObj = prevHomeList[0] || {};
+      const updatedHomeObj = updater({ ...currentHomeObj });
+      prevHomeList[0] = updatedHomeObj;
+      const updatedDs = { ...prev, home: prevHomeList };
+      setJsonText(JSON.stringify(updatedDs, null, 2));
+      return updatedDs;
+    });
   };
 
   const uploadImage = async (file: File, eventType = "Home", folder?: string): Promise<string> => {
@@ -663,10 +676,10 @@ export function HomeLayoutEditorModal({
     }
   };
 
-  const handleSaveActiveSection = async (targetTab = activeTab) => {
-    if (isSavingSection) return;
+  const handleSaveActiveSection = async (targetTab = activeTab): Promise<boolean> => {
+    if (isSavingSection) return false;
     const payload = getActiveSectionPayload(targetTab);
-    if (payload === null || payload === undefined) return;
+    if (payload === null || payload === undefined) return false;
     setIsSavingSection(true);
     setSectionSaveSuccess("");
     setUploadError("");
@@ -719,11 +732,14 @@ export function HomeLayoutEditorModal({
       const tabLabel = EDITOR_TABS.find((t) => t.id === targetTab)?.label || targetTab;
       setSectionSaveSuccess(`${tabLabel} updated!`);
       setIsDirty(false);
+      void onSectionSaved?.();
       setTimeout(() => setSectionSaveSuccess(""), 4000);
+      return true;
     } catch (err: any) {
       console.error("Error saving active section:", err);
       const errMsg = err?.response?.data?.message || err?.message || "Failed to save section.";
       setUploadError(`Section save error: ${Array.isArray(errMsg) ? errMsg.join(", ") : errMsg}`);
+      return false;
     } finally {
       setIsSavingSection(false);
     }

@@ -257,7 +257,12 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
       return;
     }
 
-    if (!window.confirm(`Delete this ${currentResource.label} item? Associated Cloudinary files will also be removed.`)) {
+    const isAbandoned = Boolean(item.isAbandoned);
+    const confirmMessage = isAbandoned
+      ? `Permanently delete abandoned file "${String(item.eventName || item.title || "this file")}" from Cloudinary? This cannot be undone.`
+      : `Delete this ${currentResource.label} item? Associated Cloudinary files will also be removed.`;
+
+    if (!window.confirm(confirmMessage)) {
       return;
     }
 
@@ -267,14 +272,19 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
     try {
       const path =
         resourceKey === "users"
-          ? `auth/users/${id}`
-          : `${resourcePath[resourceKey]}/${id}`;
+          ? `auth/users/${encodeURIComponent(id)}`
+          : `${resourcePath[resourceKey]}/${encodeURIComponent(id)}`;
 
       await http.delete(`${API_URL}/${path}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      showToast(`${currentResource.label} item deleted successfully.`, "success");
+      showToast(
+        isAbandoned
+          ? "Abandoned file deleted from Cloudinary."
+          : `${currentResource.label} item deleted successfully.`,
+        "success",
+      );
       await fetchItems(query);
       if (resourceKey === "pages" || resourceKey === "menu-items") {
         void fetchExtraContext();
@@ -290,6 +300,46 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
           : reason.message;
       }
       showToast(msg, "error");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleBulkDelete = async (selectedItems: RecordItem[]) => {
+    if (!currentResource || selectedItems.length === 0) return;
+    if (
+      !window.confirm(
+        `Permanently delete ${selectedItems.length} selected abandoned file(s) from Cloudinary? This cannot be undone.`,
+      )
+    ) {
+      return;
+    }
+
+    let deletedCount = 0;
+    let failedCount = 0;
+
+    try {
+      for (const item of selectedItems) {
+        const id = itemId(item);
+        setDeletingId(id);
+        try {
+          const path = `${resourcePath[resourceKey]}/${encodeURIComponent(id)}`;
+          await http.delete(`${API_URL}/${path}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          deletedCount++;
+        } catch {
+          failedCount++;
+        }
+      }
+
+      if (deletedCount > 0) {
+        showToast(`Deleted ${deletedCount} abandoned file(s) from Cloudinary.`, "success");
+      }
+      if (failedCount > 0) {
+        showToast(`Failed to delete ${failedCount} file(s).`, "error");
+      }
+      await fetchItems(query);
     } finally {
       setDeletingId(null);
     }
@@ -333,6 +383,7 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
           setFormOpen(true);
         }}
         onDelete={handleDelete}
+        onBulkDelete={handleBulkDelete}
         canCreate={resourceKey !== "reviews" && canUpdateResource(resourceKey)}
         canEdit={canUpdateResource(resourceKey)}
         canDelete={canDeleteResource(resourceKey)}
@@ -373,6 +424,7 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
           }}
           onClearError={() => setFormError("")}
           onSave={handleSave}
+          onSectionSaved={() => void fetchItems(query)}
         />
       )}
     </AdminShell>

@@ -359,6 +359,7 @@ export const RESOURCE_FILTERS: Record<string, { label: string; key: string; opti
       key: "eventType",
       options: [
         "All",
+        "Abandon",
         "Album",
         "Events",
         "Campus",
@@ -2103,6 +2104,7 @@ export function ResourceView({
   onCreate,
   onEdit,
   onDelete,
+  onBulkDelete,
   canCreate: canCreateProp = true,
   canEdit: canEditProp = true,
   canDelete: canDeleteProp = true,
@@ -2120,6 +2122,7 @@ export function ResourceView({
   onCreate: () => void;
   onEdit: (item: RecordItem) => void;
   onDelete: (item: RecordItem) => void;
+  onBulkDelete?: (items: RecordItem[]) => Promise<void> | void;
   canCreate?: boolean;
   canEdit?: boolean;
   canDelete?: boolean;
@@ -2128,9 +2131,14 @@ export function ResourceView({
 }) {
   const isMediaResource = resource.key === "gallery";
   const isMenuResource = resource.key === "menu-items";
+  const isAbandonFilter =
+    isMediaResource &&
+    query.filterKey === "eventType" &&
+    String(query.filterValue || "").toLowerCase() === "abandon";
   const [viewMode, setViewMode] = useState<"grid" | "list">(isMediaResource ? "grid" : "list");
   const [menuViewMode, setMenuViewMode] = useState<"table" | "flow">("table");
   const [detailItem, setDetailItem] = useState<RecordItem | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [localSearch, setLocalSearch] = useState(query.search || "");
   const [internalSearching, setInternalSearching] = useState(false);
   const isSearching = Boolean(isSearchingProp || internalSearching);
@@ -2140,6 +2148,29 @@ export function ResourceView({
       setDetailItem(null);
     }
   }, [items, detailItem]);
+
+  const activeSelectedIds = useMemo(() => {
+    if (!isAbandonFilter) return [];
+    const currentIds = new Set(items.map((item) => itemId(item)));
+    return selectedIds.filter((id) => currentIds.has(id));
+  }, [isAbandonFilter, items, selectedIds]);
+
+  const toggleSelectItem = (id: string) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAllOnPage = () => {
+    if (activeSelectedIds.length === items.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(items.map((item) => itemId(item)));
+    }
+  };
+
+  const selectedAbandonItems = useMemo(
+    () => items.filter((item) => activeSelectedIds.includes(itemId(item))),
+    [items, activeSelectedIds],
+  );
 
   // Sync localSearch when switching between different resources
   useEffect(() => {
@@ -2378,6 +2409,45 @@ export function ResourceView({
           )}
         </div>
 
+        {/* Abandon Cloudinary Cleanup Toolbar */}
+        {isAbandonFilter && (
+          <div className="flex flex-col gap-2 border-b border-amber-200/80 bg-amber-50/80 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-xs text-amber-900">
+              <span className="inline-flex items-center rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-950">
+                Abandon
+              </span>
+              <span className="font-medium">
+                Showing Cloudinary files that have no matching record in Gallery. Delete unwanted files to free Cloudinary storage.
+              </span>
+            </div>
+            {canDelete && items.length > 0 && onBulkDelete && (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleSelectAllOnPage}
+                  className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-900 shadow-2xs transition hover:bg-amber-100/70 cursor-pointer"
+                >
+                  {activeSelectedIds.length === items.length ? "Deselect All" : "Select All on Page"}
+                </button>
+                {selectedAbandonItems.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={Boolean(deletingId)}
+                    onClick={async () => {
+                      await onBulkDelete(selectedAbandonItems);
+                      setSelectedIds([]);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Trash2 size={13} />
+                    <span>Delete Selected ({selectedAbandonItems.length})</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Content View */}
         {viewMode === "grid" && isMediaResource ? (
           <div className="p-6">
@@ -2394,11 +2464,18 @@ export function ResourceView({
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {items.map((item) => {
                   const mediaUrl = getMediaUrl(item);
+                  const currentItemId = itemId(item);
+                  const isAbandonedItem = Boolean(item.isAbandoned);
+                  const isChecked = activeSelectedIds.includes(currentItemId);
                   return (
                     <div
-                      key={itemId(item)}
-                      className={`group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs transition hover:border-slate-300 hover:shadow-md ${
-                        deletingId === itemId(item) ? "opacity-50 pointer-events-none ring-2 ring-red-300" : ""
+                      key={currentItemId}
+                      className={`group relative overflow-hidden rounded-2xl border bg-white shadow-2xs transition hover:shadow-md ${
+                        isChecked
+                          ? "border-red-400 ring-2 ring-red-200"
+                          : "border-slate-200/80 hover:border-slate-300"
+                      } ${
+                        deletingId === currentItemId ? "opacity-50 pointer-events-none ring-2 ring-red-300" : ""
                       }`}
                     >
                       <div className="relative aspect-video w-full overflow-hidden bg-slate-100 flex items-center justify-center">
@@ -2407,6 +2484,25 @@ export function ResourceView({
                           alt={String(item.eventName || item.title || item.name || "Asset")}
                           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         />
+                        {isAbandonedItem && (
+                          <span className="absolute top-2 right-2 rounded-full border border-amber-300 bg-amber-100/95 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-900 shadow-xs">
+                            Abandon
+                          </span>
+                        )}
+                        {isAbandonFilter && canDelete && onBulkDelete && (
+                          <label
+                            onClick={(e) => e.stopPropagation()}
+                            className="absolute top-2 left-2 z-10 inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-lg bg-white/95 border border-slate-300 shadow-xs hover:border-red-400"
+                            title="Select for bulk delete"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleSelectItem(currentItemId)}
+                              className="h-3.5 w-3.5 accent-red-600 cursor-pointer"
+                            />
+                          </label>
+                        )}
                         <div className="absolute inset-0 bg-slate-950/40 opacity-0 transition group-hover:opacity-100 flex items-center justify-center gap-2">
                           <button
                             onClick={() => setDetailItem(item)}
@@ -2415,7 +2511,7 @@ export function ResourceView({
                           >
                             <Eye size={16} />
                           </button>
-                          {canEdit && (
+                          {canEdit && !isAbandonedItem && (
                             <button
                               disabled={Boolean(deletingId)}
                               onClick={() => onEdit(item)}
@@ -2430,13 +2526,13 @@ export function ResourceView({
                               disabled={Boolean(deletingId)}
                               onClick={() => onDelete(item)}
                               className={`rounded-xl bg-white/90 p-2 shadow-md transition ${
-                                deletingId === itemId(item)
+                                deletingId === currentItemId
                                   ? "text-red-600 cursor-wait ring-1 ring-red-300"
                                   : "text-red-600 hover:bg-white hover:scale-105 disabled:opacity-40 cursor-pointer"
                               }`}
-                              title={deletingId === itemId(item) ? "Deleting item..." : "Delete item"}
+                              title={deletingId === currentItemId ? "Deleting item..." : isAbandonedItem ? "Delete from Cloudinary" : "Delete item"}
                             >
-                              {deletingId === itemId(item) ? (
+                              {deletingId === currentItemId ? (
                                 <LoaderCircle size={16} className="animate-spin text-red-600" />
                               ) : (
                                 <Trash2 size={16} />
@@ -2463,7 +2559,9 @@ export function ResourceView({
                 text={
                   query.search
                     ? `No ${resource.label.toLowerCase()} found matching "${query.search}"`
-                    : `No ${resource.label.toLowerCase()} found`
+                    : isAbandonFilter
+                      ? "No abandoned Cloudinary images found. All Cloudinary files have a matching Gallery record."
+                      : `No ${resource.label.toLowerCase()} found`
                 }
                 actionLabel={query.search ? "Clear search" : undefined}
                 onAction={query.search ? handleClearSearch : undefined}
@@ -2503,6 +2601,17 @@ export function ResourceView({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  {isAbandonFilter && canDelete && onBulkDelete && (
+                    <th className="w-10 px-4 py-3.5 text-center">
+                      <input
+                        type="checkbox"
+                        checked={items.length > 0 && activeSelectedIds.length === items.length}
+                        onChange={toggleSelectAllOnPage}
+                        className="h-3.5 w-3.5 accent-red-600 cursor-pointer"
+                        title="Select all on page"
+                      />
+                    </th>
+                  )}
                   {resource.fields.map((field) => (
                     <th
                       key={field}
@@ -2521,7 +2630,7 @@ export function ResourceView({
               <tbody className="divide-y divide-slate-100">
                 {(loading || isSearching) ? (
                   <tr>
-                    <td colSpan={resource.fields.length + 1} className="py-16 text-center">
+                    <td colSpan={resource.fields.length + (isAbandonFilter && canDelete && onBulkDelete ? 2 : 1)} className="py-16 text-center">
                       <div className="flex flex-col items-center justify-center gap-2.5">
                         <LoaderCircle className="mx-auto animate-spin text-[#1a5d9c]" size={26} />
                         <span className="text-xs font-semibold text-slate-500">
@@ -2536,13 +2645,25 @@ export function ResourceView({
                   items.map((item) => {
                     const isSuperUser = resource.key === "users" && isSuperAdminRole(item.role);
                     const rowPreviewUrl = getPreviewUrl(item);
+                    const currentItemId = itemId(item);
+                    const isAbandonedItem = Boolean(item.isAbandoned);
                     return (
                       <tr
-                        key={itemId(item)}
+                        key={currentItemId}
                         className={`transition ${
-                          deletingId === itemId(item) ? "bg-red-50/40 opacity-50 pointer-events-none" : "hover:bg-slate-50/80"
+                          deletingId === currentItemId ? "bg-red-50/40 opacity-50 pointer-events-none" : "hover:bg-slate-50/80"
                         }`}
                       >
+                        {isAbandonFilter && canDelete && onBulkDelete && (
+                          <td className="w-10 px-4 py-4 text-center">
+                            <input
+                              type="checkbox"
+                              checked={activeSelectedIds.includes(currentItemId)}
+                              onChange={() => toggleSelectItem(currentItemId)}
+                              className="h-3.5 w-3.5 accent-red-600 cursor-pointer"
+                            />
+                          </td>
+                        )}
                         {resource.fields.map((field) => {
                           const allContextItems =
                             resource.key === "menu-items" && allMenuItems && allMenuItems.length > 0
@@ -2685,6 +2806,17 @@ export function ResourceView({
                           }
 
                           if (field === "isPublished") {
+                            if (item.isAbandoned) {
+                              return (
+                                <td key={field} className="whitespace-nowrap px-5 py-4 text-center">
+                                  <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border border-amber-200 bg-amber-50 text-amber-800 shadow-2xs tracking-wide">
+                                    <span className="h-2 w-2 rounded-full shrink-0 bg-amber-500" />
+                                    <span>Abandon</span>
+                                  </span>
+                                </td>
+                              );
+                            }
+
                             const isPub = item[field] === true || String(item[field]) === "true";
                             const pubStr = isPub ? "Published" : "Draft";
 
@@ -2965,7 +3097,7 @@ export function ResourceView({
                               >
                                 <Eye size={16} />
                               </button>
-                              {canEdit && (
+                              {canEdit && !isAbandonedItem && (
                                 <button
                                   disabled={Boolean(deletingId)}
                                   onClick={() => onEdit(item)}
@@ -3012,12 +3144,14 @@ export function ResourceView({
                   })
                 ) : (
                   <tr>
-                    <td colSpan={resource.fields.length + 1}>
+                    <td colSpan={resource.fields.length + (isAbandonFilter && canDelete && onBulkDelete ? 2 : 1)}>
                       <Empty
                         text={
                           query.search
                             ? `No ${resource.label.toLowerCase()} found matching "${query.search}"`
-                            : `No ${resource.label.toLowerCase()} found`
+                            : isAbandonFilter
+                              ? "No abandoned Cloudinary images found. All Cloudinary files have a matching Gallery record."
+                              : `No ${resource.label.toLowerCase()} found`
                         }
                         actionLabel={query.search ? "Clear search" : undefined}
                         onAction={query.search ? handleClearSearch : undefined}
@@ -3087,7 +3221,7 @@ export function ResourceView({
             resource={resource}
             isDeleting={Boolean(deletingId && detailItem && deletingId === itemId(detailItem))}
             onClose={() => setDetailItem(null)}
-            onEdit={canEdit ? () => onEdit(detailItem) : undefined}
+            onEdit={canEdit && !detailItem.isAbandoned ? () => onEdit(detailItem) : undefined}
             onDelete={canDelete && !(resource.key === "users" && isSuperAdminRole(detailItem.role)) ? () => onDelete(detailItem) : undefined}
           />
         )

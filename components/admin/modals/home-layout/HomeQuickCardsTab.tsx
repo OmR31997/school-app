@@ -35,6 +35,31 @@ interface HomeQuickCardsTabProps {
   onOpenGallery?: (onSelect: (url: string) => void, title?: string) => void;
 }
 
+interface CardIconPreviewProps {
+  src: string;
+  alt: string;
+}
+
+function CardIconPreview({ src, alt }: CardIconPreviewProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const resolvedSrc = src ? getAssetUrl(src) : "";
+
+  if (!resolvedSrc || failedSrc === resolvedSrc) {
+    return <ImageIcon size={16} className="text-slate-400" />;
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={resolvedSrc}
+      src={resolvedSrc}
+      alt={alt}
+      className="size-full object-contain p-1"
+      onError={() => setFailedSrc(resolvedSrc)}
+    />
+  );
+}
+
 export function HomeQuickCardsTab({
   homeObj,
   updateHome,
@@ -202,20 +227,8 @@ export function HomeQuickCardsTab({
 
                   <div className="flex items-center gap-2">
                     {/* Thumbnail Preview */}
-                    <div className="size-9 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-[#123B70] grid place-items-center shadow-2xs">
-                      {iconPath ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={getAssetUrl(iconPath)}
-                          alt="Icon Preview"
-                          className="size-6 object-contain brightness-0 invert"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = "none";
-                          }}
-                        />
-                      ) : (
-                        <ImageIcon size={16} className="text-slate-300" />
-                      )}
+                    <div className="size-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 grid place-items-center shadow-2xs">
+                      <CardIconPreview src={iconPath} alt="Icon Preview" />
                     </div>
 
                     {/* Gallery & Upload Buttons */}

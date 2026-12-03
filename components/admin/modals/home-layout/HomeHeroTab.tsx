@@ -53,6 +53,7 @@ const PRESET_COLORS = [
 
 export function HomeHeroTab({ homeObj, updateHome, uploadImage }: HomeHeroTabProps) {
   const [isGalleryOpen, setIsGalleryOpen] = useState<boolean>(false);
+  const [galleryMode, setGalleryMode] = useState<"add" | "replace">("add");
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [selectedSlideIdx, setSelectedSlideIdx] = useState<number>(0);
   const [isStudioOpen, setIsStudioOpen] = useState<boolean>(false);
@@ -199,13 +200,14 @@ export function HomeHeroTab({ homeObj, updateHome, uploadImage }: HomeHeroTabPro
     setSelectedSlideIdx(updated.length - 1);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, replaceSlideIdx?: number) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const previewUrl = URL.createObjectURL(file);
     setStudioTarget({
       src: previewUrl,
-      isNewUpload: true,
+      isNewUpload: replaceSlideIdx === undefined,
+      slideIndex: replaceSlideIdx,
       originalFile: file,
     });
     setIsStudioOpen(true);
@@ -239,7 +241,7 @@ export function HomeHeroTab({ homeObj, updateHome, uploadImage }: HomeHeroTabPro
         const file = dataURLtoFile(src, fileName);
         const uploaded = await uploadImage(file);
         if (uploaded) finalUrl = uploaded;
-      } else if (studioTarget.isNewUpload && studioTarget.originalFile && !src.startsWith("http")) {
+      } else if (studioTarget.originalFile && !src.startsWith("http")) {
         const uploaded = await uploadImage(studioTarget.originalFile);
         if (uploaded) finalUrl = uploaded;
       }
@@ -356,7 +358,10 @@ export function HomeHeroTab({ homeObj, updateHome, uploadImage }: HomeHeroTabPro
 
               <button
                 type="button"
-                onClick={() => setIsGalleryOpen(true)}
+                onClick={() => {
+                  setGalleryMode("add");
+                  setIsGalleryOpen(true);
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 transition cursor-pointer"
               >
                 <Images size={15} className="text-[#1a5d9c]" /> Choose from Gallery
@@ -367,7 +372,7 @@ export function HomeHeroTab({ homeObj, updateHome, uploadImage }: HomeHeroTabPro
                 <input
                   type="file"
                   accept="image/*"
-                  onChange={handleFileUpload}
+                  onChange={(e) => handleFileUpload(e)}
                   className="hidden"
                 />
               </label>
@@ -526,7 +531,30 @@ export function HomeHeroTab({ homeObj, updateHome, uploadImage }: HomeHeroTabPro
           <div className="grid gap-4 sm:grid-cols-2">
             {/* Banner Image URL */}
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-bold text-slate-600 block mb-1">Slide Banner Image URL</label>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label className="text-[11px] font-bold text-slate-600">Slide Banner Image URL</label>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGalleryMode("replace");
+                      setIsGalleryOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                  >
+                    <Images size={12} className="text-[#1a5d9c]" /> Replace from Gallery
+                  </button>
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#1a5d9c] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#102a4c] transition">
+                    <UploadCloud size={12} /> Replace Image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleFileUpload(e, activeSlideIdx)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
               <input
                 type="text"
                 disabled
@@ -880,20 +908,28 @@ export function HomeHeroTab({ homeObj, updateHome, uploadImage }: HomeHeroTabPro
         onClose={() => setIsGalleryOpen(false)}
         onSelectImage={async (url) => {
           const selectedUrl = url?.trim() || "";
+          let resolvedUrl = selectedUrl;
           if (selectedUrl.startsWith("data:")) {
             try {
               const file = dataURLtoFile(selectedUrl, `hero-poster-gallery-crop-${Date.now()}.webp`);
               const uploaded = await uploadImage(file);
-              addNewSlide(uploaded || selectedUrl);
+              if (uploaded) resolvedUrl = uploaded;
             } catch {
-              addNewSlide(selectedUrl);
+              resolvedUrl = selectedUrl;
             }
+          }
+          if (galleryMode === "replace") {
+            updateCurrentSlideField("bannerUrl", resolvedUrl);
           } else {
-            addNewSlide(selectedUrl);
+            addNewSlide(resolvedUrl);
           }
           setIsGalleryOpen(false);
         }}
-        title="Choose Hero Slide Image from Gallery"
+        title={
+          galleryMode === "replace"
+            ? `Replace Slide #${activeSlideIdx + 1} Image from Gallery`
+            : "Choose Hero Slide Image from Gallery"
+        }
       />
 
       {/* Image Studio Modal for Poster Cropping & Portion Selection */}

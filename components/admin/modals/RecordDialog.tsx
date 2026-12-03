@@ -45,6 +45,7 @@ export function RecordDialog({
   onClose,
   onClearError,
   onSave,
+  onSectionSaved,
 }: {
   token: string;
   resource: Resource;
@@ -56,6 +57,7 @@ export function RecordDialog({
   onClose: () => void;
   onClearError?: () => void;
   onSave: (value: Record<string, unknown>, options?: { keepOpen?: boolean }) => void | Promise<void>;
+  onSectionSaved?: () => void | Promise<void>;
 }) {
   if (resource.key === "school-settings") {
     return (
@@ -67,6 +69,7 @@ export function RecordDialog({
         allSectionPages={allSectionPages}
         onClose={onClose}
         onSave={onSave}
+        onSectionSaved={onSectionSaved}
       />
     );
   }
