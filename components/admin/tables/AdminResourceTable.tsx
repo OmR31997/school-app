@@ -735,7 +735,7 @@ export function HeaderFooterSettingsCard({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("eventType", "Settings");
+      formData.append("eventType", "Others");
       formData.append("folder", "Settings");
 
       setUploadStatus((prev) => ({

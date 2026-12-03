@@ -434,10 +434,18 @@ export function CloudinaryGalleryModal({
     });
 
     try {
+      const isImageUpload =
+        file.type.startsWith("image/") ||
+        /\.(jpg|jpeg|png|webp|gif|svg|bmp|ico|avif|tiff?|heic|heif)$/i.test(file.name);
       const formData = new FormData();
       formData.append("file", file);
-      if (activeCategory && activeCategory !== "All") {
-        formData.append("eventType", activeCategory);
+      if (isImageUpload) {
+        formData.append("eventType", "Others");
+      } else {
+        formData.append("storeInGallery", "true");
+        if (activeCategory && activeCategory !== "All") {
+          formData.append("eventType", activeCategory);
+        }
       }
 
       const token =
@@ -490,7 +498,9 @@ export function CloudinaryGalleryModal({
       const url = getAssetUrl(rawReturnUrl);
 
       const resolvedDir = data?.directory || "images";
-      const chosenCategory = activeCategory !== "All" ? activeCategory : resolvedDir;
+      const chosenCategory =
+        data?.eventType ||
+        (isImageUpload ? "Others" : activeCategory !== "All" ? activeCategory : resolvedDir);
 
       const newItem = createMediaItem({
         id: data?.key || `upload-${Date.now()}`,

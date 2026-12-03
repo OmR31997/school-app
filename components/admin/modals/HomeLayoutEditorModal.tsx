@@ -399,7 +399,7 @@ export function HomeLayoutEditorModal({
     });
   };
 
-  const uploadImage = async (file: File, eventType = "Home", folder?: string): Promise<string> => {
+  const uploadImage = async (file: File, eventType = "Others", folder?: string): Promise<string> => {
     setUploading(true);
     setUploadError("");
 
@@ -418,9 +418,14 @@ export function HomeLayoutEditorModal({
     });
 
     try {
+      const isImageFile =
+        file.type.startsWith("image/") ||
+        /\.(jpg|jpeg|png|webp|gif|svg|bmp|ico|avif|tiff?|heic|heif)$/i.test(file.name);
+      const resolvedEventType = isImageFile ? "Others" : eventType;
+
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("eventType", eventType);
+      formData.append("eventType", resolvedEventType);
       if (folder) {
         formData.append("folder", folder);
       }
@@ -1954,7 +1959,7 @@ export function HomeLayoutEditorModal({
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
                           if (file) {
-                            const url = await uploadImage(file, "PopUpBanner");
+                            const url = await uploadImage(file, "Others");
                             if (url) updatePopupBannerField("imageUrl", url);
                           }
                         }}
@@ -2282,7 +2287,7 @@ export function HomeLayoutEditorModal({
                                     if (file) {
                                       setUploadingCard(`sec1-${idx}`);
                                       try {
-                                        const url = await uploadImage(file, "Home", "mission-vision");
+                                        const url = await uploadImage(file, "Others", "mission-vision");
                                         if (url) {
                                           updateSec1Card(idx, { icoUrl: url });
                                         }

@@ -227,6 +227,7 @@ export function CareersAdmin({ apiUrl, token, onRefreshNotifications }: CareersA
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("eventType", "Others");
       formData.append("folder", "careers/posts");
       const res = await http.post(`${apiUrl}/uploads`, formData, {
         headers: {
@@ -243,6 +244,7 @@ export function CareersAdmin({ apiUrl, token, onRefreshNotifications }: CareersA
       try {
         const formData = new FormData();
         formData.append("file", file);
+        formData.append("eventType", "Others");
         formData.append("folder", "careers/posts");
         const res = await http.post(`${apiUrl}/uploads/public`, formData, {
           headers: { "Content-Type": "multipart/form-data" },

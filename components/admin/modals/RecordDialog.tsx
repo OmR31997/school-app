@@ -254,25 +254,30 @@ export function RecordDialog({
         const formData = new FormData();
         formData.append("file", file);
         const isDocOrResumeField = field === "document" || field === "resume" || field === "marksheetUrl";
+        const isImageUpload =
+          !isDocOrResumeField &&
+          (file.type.startsWith("image/") ||
+            /\.(jpg|jpeg|png|webp|gif|svg|bmp|ico|avif|tiff?|heic|heif)$/i.test(file.name));
         if (isDocOrResumeField) {
           formData.append("eventType", "Documents");
           formData.append("folder", "Documents");
-        } else if ((resource.key as string) === "school-settings" || (resource.key as string) === "settings") {
-          formData.append("eventType", "Settings");
-          formData.append("folder", "Settings");
-        } else if (resource.key === "students") {
-          formData.append("eventType", "Student");
-          formData.append("folder", "Student");
-        } else if (resource.key === "staff") {
-          formData.append("eventType", "Staff");
-          formData.append("folder", "Staff");
         } else if (resource.key === "gallery") {
           const derivedEventType =
             (typeof values.eventType === "string" && values.eventType.trim()) || "Events";
+          formData.append("source", "gallery");
           formData.append("eventType", derivedEventType);
           formData.append("folder", derivedEventType);
+        } else if ((resource.key as string) === "school-settings" || (resource.key as string) === "settings") {
+          formData.append("eventType", isImageUpload ? "Others" : "Settings");
+          formData.append("folder", "Settings");
+        } else if (resource.key === "students") {
+          formData.append("eventType", isImageUpload ? "Others" : "Student");
+          formData.append("folder", "Student");
+        } else if (resource.key === "staff") {
+          formData.append("eventType", isImageUpload ? "Others" : "Staff");
+          formData.append("folder", "Staff");
         } else {
-          formData.append("eventType", resource.label);
+          formData.append("eventType", isImageUpload ? "Others" : resource.label);
 
           const targetFolder =
             (typeof values.folder === "string" && values.folder.trim()) ||
