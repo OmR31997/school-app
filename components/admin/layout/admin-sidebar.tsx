@@ -119,16 +119,14 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`flex h-screen flex-col bg-[#102a4c] text-slate-200 border-r border-white/10 shadow-2xl transition-[width] duration-300 ease-in-out select-none ${
-        collapsed ? "w-[76px]" : "w-[272px]"
-      }`}
+      className={`flex h-screen flex-col bg-[#102a4c] text-slate-200 border-r border-white/10 shadow-2xl transition-[width] duration-300 ease-in-out select-none ${collapsed ? "w-[76px]" : "w-[272px]"
+        }`}
     >
       {/* Brand Header */}
       <div className={`p-4 border-b border-white/10 ${collapsed ? "px-2.5" : "px-4"}`}>
         <div
-          className={`flex items-center gap-3 rounded-2xl bg-white/5 p-2.5 border border-white/10 backdrop-blur-md ${
-            collapsed ? "justify-center p-2" : ""
-          }`}
+          className={`flex items-center gap-3 rounded-2xl bg-white/5 p-2.5 border border-white/10 backdrop-blur-md ${collapsed ? "justify-center p-2" : ""
+            }`}
         >
           <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-md ring-2 ring-amber-400/50 overflow-hidden">
             <img
@@ -139,7 +137,7 @@ export function AdminSidebar({
                 const target = e.currentTarget;
                 if (!target.dataset.triedLocal) {
                   target.dataset.triedLocal = "true";
-                  target.src = "/assets/Settings/Logos/IPSStandardLogo.png";
+                  target.src = "/assets/images/IPSStandardLogo";
                 }
               }}
             />
@@ -192,20 +190,17 @@ export function AdminSidebar({
                       href={item.href}
                       onClick={onCloseMobile}
                       title={collapsed ? item.label : undefined}
-                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-150 ${
-                        collapsed ? "justify-center px-2 py-2.5" : ""
-                      } ${
-                        active
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-150 ${collapsed ? "justify-center px-2 py-2.5" : ""
+                        } ${active
                           ? "bg-[#1a5d9c] text-white font-bold shadow-md shadow-blue-950/40 border border-blue-400/30"
                           : "text-slate-300 hover:bg-white/10 hover:text-white"
-                      }`}
+                        }`}
                     >
                       <div className="relative shrink-0">
                         <NavIcon
                           name={item.icon}
-                          className={`h-4 w-4 transition-transform group-hover:scale-110 ${
-                            active ? "text-white" : "text-slate-300 group-hover:text-blue-300"
-                          }`}
+                          className={`h-4 w-4 transition-transform group-hover:scale-110 ${active ? "text-white" : "text-slate-300 group-hover:text-blue-300"
+                            }`}
                         />
                         {collapsed && badgeCount > 0 && (
                           <span className="absolute -top-1.5 -right-1.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-red-500 text-[8px] font-black text-white ring-1 ring-white">
@@ -219,11 +214,10 @@ export function AdminSidebar({
                           <span className="truncate flex-1">{item.label}</span>
                           {badgeCount > 0 && (
                             <span
-                              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold shadow-xs ${
-                                active
-                                  ? "bg-white/20 text-white"
-                                  : "bg-red-500 text-white animate-pulse"
-                              }`}
+                              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold shadow-xs ${active
+                                ? "bg-white/20 text-white"
+                                : "bg-red-500 text-white animate-pulse"
+                                }`}
                             >
                               {badgeCount > 99 ? "99+" : badgeCount}
                             </span>
@@ -250,14 +244,12 @@ export function AdminSidebar({
       {/* User & Footer Actions */}
       <div className="p-3 border-t border-white/10 space-y-2">
         <div
-          className={`flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10 ${
-            collapsed ? "justify-center p-2" : ""
-          }`}
+          className={`flex items-center gap-2.5 rounded-xl bg-white/5 p-2.5 border border-white/10 ${collapsed ? "justify-center p-2" : ""
+            }`}
         >
           <div
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg font-bold text-xs ${
-              isSuperAdmin ? "bg-amber-400 text-[#102a4c]" : "bg-blue-300 text-[#102a4c]"
-            }`}
+            className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg font-bold text-xs ${isSuperAdmin ? "bg-amber-400 text-[#102a4c]" : "bg-blue-300 text-[#102a4c]"
+              }`}
           >
             {isSuperAdmin ? <Crown size={16} /> : <Shield size={16} />}
           </div>
@@ -278,9 +270,8 @@ export function AdminSidebar({
             href="/admin/change-password"
             onClick={onCloseMobile}
             title={collapsed ? "Change password" : undefined}
-            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition ${
-              collapsed ? "justify-center px-0" : ""
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition ${collapsed ? "justify-center px-0" : ""
+              }`}
           >
             <KeyRound size={15} />
             {!collapsed && <span>Change Password</span>}
@@ -290,9 +281,8 @@ export function AdminSidebar({
             type="button"
             onClick={logout}
             title={collapsed ? "Sign out" : undefined}
-            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 transition cursor-pointer ${
-              collapsed ? "justify-center px-0" : ""
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 transition cursor-pointer ${collapsed ? "justify-center px-0" : ""
+              }`}
           >
             <LogOut size={15} />
             {!collapsed && <span>Sign Out</span>}

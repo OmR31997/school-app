@@ -77,7 +77,7 @@ export default function AdminLoginPage() {
                 const target = e.currentTarget;
                 if (!target.dataset.triedLocal) {
                   target.dataset.triedLocal = "true";
-                  target.src = "/assets/Settings/Logos/IPSStandardLogo.png";
+                  target.src = "/assets/images/IPSStandardLogo";
                 }
               }}
             />
