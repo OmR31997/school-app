@@ -44,8 +44,3 @@ next-env.d.ts
 documents/
 
 # Local assets: only public/assets/Settings is retained; all other media is hosted on cloud
-/public/assets/*
-!/public/assets/Settings/
-!/public/assets/Settings/**
-
-public/assets/Settings/Mandatory_Disclosure_SARAS_Sep2026.pdf
