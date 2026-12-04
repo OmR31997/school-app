@@ -25,7 +25,6 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronRight,
-  Sparkles,
   Link as LinkIcon,
   HelpCircle,
   ShieldCheck,
@@ -84,12 +83,10 @@ export function PublicDisclosureAdmin({ apiUrl, token }: PublicDisclosureAdminPr
 
   // Statutory / Affiliation Config Modal state
   const [configModalOpen, setConfigModalOpen] = useState(false);
-  const [configAffiliationNo, setConfigAffiliationNo] = useState("330833");
-  const [configSchoolCode, setConfigSchoolCode] = useState("65830");
-  const [configShowNotice, setConfigShowNotice] = useState(true);
-  const [configComplianceNote, setConfigComplianceNote] = useState(
-    "Fields marked [Enter details] and document links are awaiting the school's verified information."
-  );
+  const [configAffiliationNo, setConfigAffiliationNo] = useState("");
+  const [configSchoolCode, setConfigSchoolCode] = useState("");
+  const [configShowNotice, setConfigShowNotice] = useState(false);
+  const [configComplianceNote, setConfigComplianceNote] = useState("");
   const [configSaving, setConfigSaving] = useState(false);
 
   // Section modal state
@@ -182,26 +179,6 @@ export function PublicDisclosureAdmin({ apiUrl, token }: PublicDisclosureAdminPr
       setError(err?.response?.data?.message || err?.message || "Failed to update configuration");
     } finally {
       setConfigSaving(false);
-    }
-  };
-
-  // Seed default CBSE template
-  const handleSeedDefaults = async () => {
-    if (!confirm("This will seed the standard CBSE Mandatory Disclosure sections. Proceed?")) return;
-    setLoading(true);
-    setError(null);
-    try {
-      await http.post(
-        `${apiUrl}/public-disclosure/seed-defaults`,
-        {},
-        { headers: token ? { Authorization: `Bearer ${token}` } : undefined },
-      );
-      setSuccess("Standard CBSE Mandatory Disclosure sections created successfully!");
-      await fetchSections();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Failed to seed default sections");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -569,17 +546,6 @@ export function PublicDisclosureAdmin({ apiUrl, token }: PublicDisclosureAdminPr
             <span>Affiliation & Notice</span>
           </button>
 
-          {sections.length === 0 && (
-            <button
-              onClick={handleSeedDefaults}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/80 px-3.5 py-2 text-xs font-bold text-blue-900 hover:bg-blue-100 transition-colors shadow-2xs"
-            >
-              <Sparkles size={14} className="text-[#1a5d9c]" />
-              Seed CBSE Template
-            </button>
-          )}
-
           <button
             onClick={() => openSectionModal()}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#102a4c] hover:bg-[#1a5d9c] px-4 py-2 text-xs font-bold text-white transition-all shadow-sm"
@@ -623,9 +589,9 @@ export function PublicDisclosureAdmin({ apiUrl, token }: PublicDisclosureAdminPr
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold text-slate-800">
-              <span>CBSE Affiliation: <span className="font-extrabold text-[#102a4c]">{configAffiliationNo || "330833"}</span></span>
+              <span>CBSE Affiliation: <span className="font-extrabold text-[#102a4c]">{configAffiliationNo || "Not set"}</span></span>
               <span className="text-blue-500 font-bold">·</span>
-              <span>School Code: <span className="font-extrabold text-[#102a4c]">{configSchoolCode || "65830"}</span></span>
+              <span>School Code: <span className="font-extrabold text-[#102a4c]">{configSchoolCode || "Not set"}</span></span>
               <span className={`inline-flex items-center ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
                 configShowNotice ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"
               }`}>
@@ -690,16 +656,9 @@ export function PublicDisclosureAdmin({ apiUrl, token }: PublicDisclosureAdminPr
           </div>
           <h3 className="mt-4 text-base font-bold text-slate-900">No Disclosure Sections Found</h3>
           <p className="mt-1 max-w-md text-xs text-slate-500">
-            {search ? "No sections match your search query." : "Initialize default CBSE mandatory sections or create a new section."}
+            {search ? "No sections match your search query." : "Create a new section to add mandatory disclosure records."}
           </p>
           <div className="mt-5 flex gap-3">
-            <button
-              onClick={handleSeedDefaults}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-900 hover:bg-blue-100"
-            >
-              <Sparkles size={14} className="text-[#1a5d9c]" />
-              Seed CBSE Template
-            </button>
             <button
               onClick={() => openSectionModal()}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#102a4c] px-4 py-2 text-xs font-bold text-white hover:bg-[#1a5d9c]"
