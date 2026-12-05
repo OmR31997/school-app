@@ -3,167 +3,48 @@
 import { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { X, Search, Image as ImageIcon, Video, ChevronLeft, ChevronRight, Download, ExternalLink, Filter, LayoutGrid, GraduationCap } from "lucide-react";
+import {
+  X,
+  Image as ImageIcon,
+  Video,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  GraduationCap,
+} from "lucide-react";
 import Link from "next/link";
 import { EASE } from "@/lib/motion-presets";
 import { cn, getAssetUrl, getCanonicalAssetKey } from "@/lib/utils";
-import { homeData, imageUrls, imageUrl, text, DEFAULT_HERO_IMAGE } from "@/lib/site-data";
+import { homeData, imageUrls, DEFAULT_HERO_IMAGE } from "@/lib/site-data";
 import { useSiteData } from "@/components/site/SiteDataProvider";
-import { getOptionalApi, unwrapCollection } from "@/lib/api-client";
+import { getOptionalApi, unwrapCollection, type ApiRecord, type PaginatedData } from "@/lib/api-client";
 import { staticGalleryItems } from "@/data/gallery";
-import { UniversalMedia, detectMediaType } from "@/components/ui/UniversalMedia";
-
-type Category =
-  | "All"
-  | "Campus"
-  | "Events"
-  | "Sports"
-  | "Activities"
-  | "Hostel"
-  | "Arts"
-  | "Infrastructure"
-  | "Celebration"
-  | "Academic"
-  | "Banners";
-
-const CATEGORIES: Category[] = [
-  "All",
-  "Campus",
-  "Events",
-  "Sports",
-  "Activities",
-  "Hostel",
-  "Arts",
-  "Infrastructure",
-  "Celebration",
-  "Academic",
-  "Banners",
-];
+import { UniversalMedia } from "@/components/ui/UniversalMedia";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  GALLERY_EVENT_TYPE_OPTIONS,
+  cleanEventTitle,
+  formatEventTypeLabel,
+  isAllowedWebGalleryItem,
+  isImageAssetUrl,
+  matchesGalleryEventType,
+  normalizeDropdownEventType,
+} from "@/lib/gallery-utils";
 
 interface AlbumImage {
   src: string;
   alt: string;
   eventName?: string;
   eventType: string;
-  category: Category;
   date?: string;
   source?: "database" | "datasource";
 }
-
-const ALLOWED_ALBUM_EVENT_TYPES = new Set([
-  "events",
-  "campus",
-  "sports",
-  "activities",
-  "hostel",
-  "arts",
-  "infrastructure",
-  "celebration",
-  "academic",
-  "achievements",
-  "competitions",
-  "empowerment",
-  "partners",
-  "awareness",
-  "banners",
-  "general",
-]);
-
-function isAllowedAlbumItem(item: Record<string, unknown>): boolean {
-  if (!item) return false;
-  if (item.isPublished === false || String(item.isPublished) === "false") return false;
-  const rawType = String(item.eventType || item.album || item.category || "").toLowerCase().trim();
-  if (rawType) return ALLOWED_ALBUM_EVENT_TYPES.has(rawType);
-  const dir = String(item.directoryName || item.directory || "").toLowerCase().trim();
-  if (dir.startsWith("album/")) {
-    const sub = dir.slice("album/".length).trim();
-    return Boolean(sub) && ALLOWED_ALBUM_EVENT_TYPES.has(sub);
-  }
-  return false;
-}
-
-function isImageAssetUrl(url: string): boolean {
-  if (!url || typeof url !== "string") return false;
-  const clean = url.trim().toLowerCase().split(/[?#]/)[0];
-  if (!clean) return false;
-  if (clean.includes("/video/upload/") || clean.includes("/raw/upload/")) return false;
-  return !/\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|csv|rtf|odt|ods|zip|rar|7z|mp4|webm|mov|avi|mkv|m4v|mp3|wav|ogg|m4a|aac|flac)$/i.test(clean);
-}
-
-function cleanEventTitle(rawName?: string, fallbackType?: string): string {
-  let str = String(rawName || "").trim();
-  if (str.includes("/")) {
-    const parts = str.split("/").map((p) => p.trim()).filter(Boolean);
-    str = parts[parts.length - 1] || str;
-  }
-  str = str.replace(/([a-z])([A-Z])/g, "$1 $2");
-  str = str.replace(/[_-]+/g, " ").trim();
-
-  if (
-    !str ||
-    str.toLowerCase() === "album" ||
-    str.toLowerCase() === "cloudinary album" ||
-    str.toLowerCase() === "school album" ||
-    /\.(jpg|jpeg|png|webp|gif|svg|avif|pdf|mp4)$/i.test(str) ||
-    /^upload-\d+$/i.test(str) ||
-    /^cdn-\d+$/i.test(str) ||
-    str.toLowerCase().startsWith("facility-") ||
-    str.toLowerCase().startsWith("banner_") ||
-    str.toLowerCase().startsWith("hero-") ||
-    /^file_[a-z0-9]+$/i.test(str)
-  ) {
-    let fb = String(fallbackType || "School Event").trim();
-    if (fb.includes("/")) {
-      const parts = fb.split("/").map((p) => p.trim()).filter(Boolean);
-      fb = parts[parts.length - 1] || fb;
-    }
-    fb = fb.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim();
-    return (!fb || fb.toLowerCase() === "album") ? "School Event" : fb;
-  }
-  return text(str, fallbackType || "School Event");
-}
-
-function formatEventTypeLabel(rawType?: string, fallbackCategory?: string): string {
-  let str = String(rawType || "").trim();
-  if (str.includes("/")) {
-    const parts = str.split("/").map((p) => p.trim()).filter(Boolean);
-    str = parts[parts.length - 1] || str;
-  }
-  str = str.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim();
-  return str || fallbackCategory || "Events";
-}
-
-function mapEventTypeToCategory(rawType: unknown): Category {
-  const t = text(rawType, "Events").trim();
-  const clean = t.replace(/^\/?album\/?/i, "").trim();
-  const matched = CATEGORIES.find((c) => c.toLowerCase() === clean.toLowerCase());
-  if (matched && matched !== "All") return matched as Category;
-
-  const lower = t.toLowerCase();
-  if (lower.includes("banner") || lower.includes("hero")) return "Banners";
-  if (lower.includes("sports") || lower.includes("winner")) return "Sports";
-  if (
-    lower.includes("activity") ||
-    lower.includes("skill") ||
-    lower.includes("experiential") ||
-    lower.includes("training") ||
-    lower.includes("trip") ||
-    lower.includes("speech") ||
-    lower.includes("competition") ||
-    lower.includes("empowerment")
-  ) {
-    return "Activities";
-  }
-  if (lower.includes("hostel")) return "Hostel";
-  if (lower.includes("art") || lower.includes("cultural")) return "Arts";
-  if (lower.includes("infra")) return "Infrastructure";
-  if (lower.includes("celebrat")) return "Celebration";
-  if (lower.includes("academ")) return "Academic";
-  if (lower.includes("campus") || lower.includes("building") || lower.includes("partner")) return "Campus";
-  return "Events";
-}
-
-
 
 interface GalleryAlbumClientProps {
   mode?: "everything" | "album";
@@ -180,8 +61,18 @@ export function GalleryAlbumClient({
   const home = homeData(siteData);
   const searchParams = useSearchParams();
 
-  const [activeCategory, setActiveCategory] = useState<Category>("All");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const urlEventType = useMemo(() => {
+    const rawParam =
+      initialCategoryName ||
+      initialAlbum ||
+      searchParams.get("eventType") ||
+      searchParams.get("category") ||
+      "";
+    return rawParam ? normalizeDropdownEventType(rawParam) : "All";
+  }, [searchParams, initialCategoryName, initialAlbum]);
+
+  const [selectedEventType, setSelectedEventType] = useState<string | null>(null);
+  const activeEventType = selectedEventType ?? urlEventType;
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [extraApiImages, setExtraApiImages] = useState<AlbumImage[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -190,50 +81,46 @@ export function GalleryAlbumClient({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(12);
 
-  // Sync category filter from URL query parameter or path prop (e.g. /album/Campus or /gallery-album?category=Campus)
-  useEffect(() => {
-    const rawParam =
-      initialCategoryName ||
-      searchParams.get("category") ||
-      searchParams.get("eventType") ||
-      "";
-    if (rawParam) {
-      const cleaned = rawParam.replace(/^\/album\//i, "").trim();
-      const matched = CATEGORIES.find((c) => c.toLowerCase() === cleaned.toLowerCase());
-      if (matched) {
-        setActiveCategory(matched);
-      }
-    }
-  }, [searchParams, initialCategoryName]);
+  const handleEventTypeChange = (val: string) => {
+    setSelectedEventType(val);
+    setCurrentPage(1);
+    setLightboxIndex(null);
+  };
 
   // Fetch live API gallery items
   useEffect(() => {
     let isMounted = true;
     const fetchLiveGallery = async () => {
       try {
-        const galleryRes = await getOptionalApi<any>("/gallery?limit=500&isPublished=true&eventType=Album");
-        const dbItems = unwrapCollection<any>(galleryRes);
+        const galleryRes = await getOptionalApi<ApiRecord[] | PaginatedData<ApiRecord>>(
+          "/gallery?limit=500&isPublished=true&eventType=Album",
+        );
+        const dbItems = unwrapCollection<ApiRecord>(galleryRes);
 
         const fetchedFromDb: AlbumImage[] = (Array.isArray(dbItems) ? dbItems : [])
-          .filter((item) => isAllowedAlbumItem(item))
-          .flatMap((item: any) => {
+          .filter((item) => isAllowedWebGalleryItem(item, true))
+          .flatMap((item) => {
             const rawEventType = String(item.eventType || item.category || "Events").trim();
-            const cat = mapEventTypeToCategory(rawEventType);
-            const eventTypeLabel = formatEventTypeLabel(rawEventType, cat);
-            const title = cleanEventTitle(item.eventName || item.title || eventTypeLabel, cat);
+            const eventTypeLabel = formatEventTypeLabel(rawEventType, "Events");
+            const rawTitle =
+              typeof item.eventName === "string"
+                ? item.eventName
+                : typeof item.title === "string"
+                  ? item.title
+                  : eventTypeLabel;
+            const title = cleanEventTitle(rawTitle, eventTypeLabel);
             const urls = Array.isArray(item.fileUrl)
               ? item.fileUrl
               : typeof item.fileUrl === "string" && item.fileUrl.trim()
                 ? [item.fileUrl]
                 : [];
             return urls
-              .filter((u: string) => isImageAssetUrl(u))
-              .map((u: string) => ({
+              .filter((u): u is string => typeof u === "string" && isImageAssetUrl(u))
+              .map((u) => ({
                 src: u,
                 alt: title,
                 eventName: title,
                 eventType: eventTypeLabel,
-                category: cat,
                 source: "database" as const,
               }));
           });
@@ -269,18 +156,17 @@ export function GalleryAlbumClient({
     if (isBackendConnected) return [];
     const rawGallery = siteData.galleryItems?.length
       ? siteData.galleryItems
-      : ((home.gallery as Record<string, unknown>[])?.length
-          ? (home.gallery as Record<string, unknown>[])
-          : (staticGalleryItems as unknown as Record<string, unknown>[]));
+      : (home.gallery as Record<string, unknown>[])?.length
+        ? (home.gallery as Record<string, unknown>[])
+        : (staticGalleryItems as unknown as Record<string, unknown>[]);
     const list = Array.isArray(rawGallery) ? (rawGallery as Record<string, unknown>[]) : [];
 
-    const galleryMapped = list
-      .filter((item) => isAllowedAlbumItem(item))
+    return list
+      .filter((item) => isAllowedWebGalleryItem(item, false))
       .flatMap((item) => {
         const rawEventType = String(item.eventType || "Events").trim();
-        const cat = mapEventTypeToCategory(rawEventType);
-        const eventTypeLabel = formatEventTypeLabel(rawEventType, cat);
-        const eventName = cleanEventTitle(item.eventName as string, eventTypeLabel || cat);
+        const eventTypeLabel = formatEventTypeLabel(rawEventType, "Events");
+        const eventName = cleanEventTitle(item.eventName as string, eventTypeLabel);
         return imageUrls(item)
           .filter((url) => isImageAssetUrl(url))
           .map((url) => ({
@@ -288,33 +174,18 @@ export function GalleryAlbumClient({
             alt: eventName,
             eventName,
             eventType: eventTypeLabel,
-            category: cat,
             source: "datasource" as const,
           }));
       });
-
-    // Also include home banner images
-    const bannerObj = (home.banner as Record<string, unknown>) ?? {};
-    const bannerUrls = Array.isArray(bannerObj.fileUrls) ? bannerObj.fileUrls : [];
-    const bannerMapped: AlbumImage[] = bannerUrls
-      .map((file, idx) => ({
-        src: imageUrl(file),
-        alt: `School Banner Image ${idx + 1}`,
-        eventName: `School Banner Image ${idx + 1}`,
-        eventType: "Banners",
-        category: "Banners" as Category,
-        source: "datasource" as const,
-      }))
-      .filter((img) => isImageAssetUrl(img.src));
-
-    return [...galleryMapped, ...bannerMapped];
   }, [isBackendConnected, siteData, home]);
 
   // Combine and deduplicate images by canonical asset key
   const allImages = useMemo(() => {
     const combined = isBackendConnected
       ? extraApiImages
-      : (extraApiImages.length > 0 ? extraApiImages : datasourceImages);
+      : extraApiImages.length > 0
+        ? extraApiImages
+        : datasourceImages;
     const seen = new Set<string>();
     const uniqueList: AlbumImage[] = [];
 
@@ -330,47 +201,19 @@ export function GalleryAlbumClient({
 
   const isAlbumMode = mode === "album";
 
-  // Filtered images based on mode (/gallery-album vs /gallery), active category, and search query
+  // Filtered images based on selected eventType
   const filteredImages = useMemo(() => {
-    return allImages.filter((img) => {
-      if (isAlbumMode && !CATEGORIES.some((c) => c !== "All" && c.toLowerCase() === img.category.toLowerCase())) {
-        return false;
-      }
-
-      const matchesCategory =
-        activeCategory === "All" ||
-        img.category.toLowerCase() === activeCategory.toLowerCase() ||
-        img.eventType.toLowerCase() === activeCategory.toLowerCase();
-
-      const query = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !query ||
-        img.alt.toLowerCase().includes(query) ||
-        img.eventType.toLowerCase().includes(query) ||
-        img.category.toLowerCase().includes(query);
-
-      return matchesCategory && matchesSearch;
-    });
-  }, [allImages, activeCategory, searchQuery, isAlbumMode]);
-
-  // Reset to page 1 whenever activeCategory, searchQuery, or mode changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeCategory, searchQuery, mode]);
+    return allImages.filter((img) => matchesGalleryEventType(img.eventType, activeEventType));
+  }, [allImages, activeEventType]);
 
   const totalItems = filteredImages.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
+  const safeCurrentPage = Math.min(currentPage, totalPages);
 
   const paginatedImages = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safeCurrentPage - 1) * pageSize;
     return filteredImages.slice(start, start + pageSize);
-  }, [filteredImages, currentPage, pageSize]);
+  }, [filteredImages, safeCurrentPage, pageSize]);
 
   const handleNextLightbox = () => {
     if (lightboxIndex === null) return;
@@ -400,7 +243,9 @@ export function GalleryAlbumClient({
       if (e.key === "Escape") {
         setLightboxIndex(null);
       } else if (e.key === "ArrowLeft") {
-        setLightboxIndex((prev) => (prev !== null ? (prev - 1 + filteredImages.length) % filteredImages.length : null));
+        setLightboxIndex((prev) =>
+          prev !== null ? (prev - 1 + filteredImages.length) % filteredImages.length : null,
+        );
       } else if (e.key === "ArrowRight") {
         setLightboxIndex((prev) => (prev !== null ? (prev + 1) % filteredImages.length : null));
       }
@@ -463,9 +308,7 @@ export function GalleryAlbumClient({
               </>
             ) : (
               <div className="inline-flex items-center gap-2.5">
-                <span className="font-bold text-[var(--gold)] drop-shadow-sm">
-                  Gallery
-                </span>
+                <span className="font-bold text-[var(--gold)] drop-shadow-sm">Gallery</span>
               </div>
             )}
           </nav>
@@ -500,61 +343,39 @@ export function GalleryAlbumClient({
 
       {/* Filter Controls & Content Area */}
       <section id="gallery-section" className="container-page mt-8 space-y-6">
-        {/* Search & Categories Bar */}
-        <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card text-card-foreground p-5 shadow-sm md:flex-row md:items-center md:justify-between">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-2 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              <Filter className="size-3.5" />
-              Category:
-            </span>
-            {CATEGORIES.map((cat) => {
-              const count = cat === "All"
-                ? filteredImages.length
-                : allImages.filter(
-                    (i) =>
-                      i.category.toLowerCase() === cat.toLowerCase() ||
-                      i.eventType.toLowerCase() === cat.toLowerCase(),
-                  ).length;
+        {/* Clean Ribbon Event Type Filter Bar */}
+        <div className="rounded-2xl border border-border/70 bg-card px-5 py-4 text-card-foreground shadow-xs sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-bold tracking-tight text-foreground sm:text-base">
+                Moments of school
+              </h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {loading
+                  ? "Loading moments..."
+                  : `Showing ${paginatedImages.length} of ${filteredImages.length} moments`}
+              </p>
+            </div>
 
-              if (cat !== "All" && count === 0) return null;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setActiveCategory(cat)}
-                  className={cn(
-                    "relative rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200",
-                    activeCategory === cat
-                      ? "bg-primary text-primary-foreground shadow-md"
-                      : "bg-secondary text-foreground hover:bg-secondary/80"
-                  )}
-                >
-                  <span>{cat}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Search Box */}
-          <div className="relative min-w-[240px]">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search albums & photos..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-border bg-secondary/50 pl-10 pr-4 py-2 text-xs text-foreground placeholder:text-muted-foreground outline-none transition-all focus:border-primary focus:bg-card focus:ring-2 focus:ring-primary/20"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            <Select value={activeEventType} onValueChange={handleEventTypeChange}>
+              <SelectTrigger
+                aria-label="Filter gallery by event type"
+                className="h-10 w-full rounded-xl border-border/80 bg-background px-4 text-xs font-medium text-foreground shadow-none transition-colors hover:border-border focus:ring-1 focus:ring-primary/30 sm:w-[220px] sm:text-sm"
               >
-                <X className="size-3.5" />
-              </button>
-            )}
+                <SelectValue placeholder="All categories" />
+              </SelectTrigger>
+              <SelectContent className="border-border bg-card text-card-foreground">
+                {GALLERY_EVENT_TYPE_OPTIONS.map((opt) => (
+                  <SelectItem
+                    key={opt.value}
+                    value={opt.value}
+                    className="text-xs font-medium focus:bg-secondary focus:text-foreground sm:text-sm"
+                  >
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
@@ -572,16 +393,28 @@ export function GalleryAlbumClient({
             <ImageIcon className="mx-auto mb-3 size-10 opacity-40" />
             <p className="text-sm font-semibold text-foreground">No photos available</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              No published photos were found for this category.
+              No published photos were found for this event type.
             </p>
+            {activeEventType !== "All" && (
+              <button
+                type="button"
+                onClick={() => handleEventTypeChange("All")}
+                className="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+              >
+                Show All Albums
+              </button>
+            )}
           </div>
         )}
 
         {!loading && paginatedImages.length > 0 && (
-          <motion.div layout className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <motion.div
+            layout
+            className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+          >
             <AnimatePresence mode="popLayout">
               {paginatedImages.map((img, pageIdx) => {
-                const globalIndex = (currentPage - 1) * pageSize + pageIdx;
+                const globalIndex = (safeCurrentPage - 1) * pageSize + pageIdx;
                 return (
                   <motion.div
                     key={`${img.src}-${globalIndex}`}
@@ -589,7 +422,11 @@ export function GalleryAlbumClient({
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ duration: 0.3, ease: EASE, delay: Math.min(pageIdx * 0.02, 0.3) }}
+                    transition={{
+                      duration: 0.3,
+                      ease: EASE,
+                      delay: Math.min(pageIdx * 0.02, 0.3),
+                    }}
                     className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                   >
                     <div
@@ -604,9 +441,9 @@ export function GalleryAlbumClient({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
-                      {/* Category Badge */}
+                      {/* Event Type Badge */}
                       <span className="absolute top-3 left-3 rounded-lg bg-slate-900/75 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
-                        {img.category}
+                        {img.eventType}
                       </span>
 
                       {/* Hover Click Action */}
@@ -625,7 +462,9 @@ export function GalleryAlbumClient({
                         </h3>
                         <p className="mt-1 flex items-center gap-1.5 line-clamp-1 text-[11px] font-medium text-muted-foreground">
                           <span className="font-semibold text-primary/80">Event:</span>
-                          <span className="text-foreground/90 font-medium">{img.eventName || img.alt}</span>
+                          <span className="text-foreground/90 font-medium">
+                            {img.eventName || img.alt}
+                          </span>
                         </p>
                       </div>
                     </div>
@@ -660,7 +499,7 @@ export function GalleryAlbumClient({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                disabled={currentPage <= 1}
+                disabled={safeCurrentPage <= 1}
                 onClick={() => {
                   setCurrentPage((prev) => Math.max(1, prev - 1));
                   const el = document.getElementById("gallery-section");
@@ -674,13 +513,15 @@ export function GalleryAlbumClient({
 
               <div className="flex items-center gap-1">
                 {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                  .filter((p) => p === 1 || p === totalPages || Math.abs(p - safeCurrentPage) <= 1)
                   .map((p, idx, arr) => {
                     const prev = arr[idx - 1];
                     const showEllipsis = prev && p - prev > 1;
                     return (
                       <div key={p} className="flex items-center gap-1">
-                        {showEllipsis && <span className="px-1 text-xs text-muted-foreground">...</span>}
+                        {showEllipsis && (
+                          <span className="px-1 text-xs text-muted-foreground">...</span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -690,9 +531,9 @@ export function GalleryAlbumClient({
                           }}
                           className={cn(
                             "flex size-8 items-center justify-center rounded-xl text-xs font-semibold transition-all",
-                            currentPage === p
+                            safeCurrentPage === p
                               ? "bg-primary text-primary-foreground shadow-sm"
-                              : "border border-border bg-card text-foreground hover:bg-secondary"
+                              : "border border-border bg-card text-foreground hover:bg-secondary",
                           )}
                         >
                           {p}
@@ -704,7 +545,7 @@ export function GalleryAlbumClient({
 
               <button
                 type="button"
-                disabled={currentPage >= totalPages}
+                disabled={safeCurrentPage >= totalPages}
                 onClick={() => {
                   setCurrentPage((prev) => Math.min(totalPages, prev + 1));
                   const el = document.getElementById("gallery-section");
@@ -816,12 +657,14 @@ export function GalleryAlbumClient({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="truncate mr-3">
-                <span className="font-semibold text-gold">Category: </span>
-                {filteredImages[lightboxIndex].category}
+                <span className="font-semibold text-gold">Event Type: </span>
+                {filteredImages[lightboxIndex].eventType}
               </div>
               <div className="truncate">
                 <span className="font-semibold text-gold">Event: </span>
-                {cleanEventTitle(filteredImages[lightboxIndex].eventName || filteredImages[lightboxIndex].alt)}
+                {cleanEventTitle(
+                  filteredImages[lightboxIndex].eventName || filteredImages[lightboxIndex].alt,
+                )}
               </div>
             </div>
           </motion.div>

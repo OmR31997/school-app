@@ -59,7 +59,7 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
   const fetchSeqRef = useRef<number>(0);
 
   const fetchItems = useCallback(
-    async (q: QueryParamsState = query) => {
+    async (q: QueryParamsState) => {
       if (!currentResource) return;
       const seq = ++fetchSeqRef.current;
       setLoading(true);
@@ -86,16 +86,22 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
 
         if (seq !== fetchSeqRef.current) return;
 
-        const paginated = asPaginatedPayload(res.data);
-        if (paginated && paginated.items.length > 0) {
+        const paginated = asPaginatedPayload(res.data, resourceKey);
+        const hasServerMeta = Boolean(
+          res.data &&
+            typeof res.data === "object" &&
+            "meta" in (res.data as Record<string, unknown>) &&
+            (res.data as Record<string, unknown>).meta,
+        );
+        if (hasServerMeta || paginated.items.length > 0) {
           setItems(paginated.items);
           setMeta(paginated.meta);
         } else {
-          const list = asItems(res.data);
+          const list = asItems(res.data, resourceKey);
           setItems(list);
           setMeta({
-            page: 1,
-            limit: list.length || 10,
+            page: q.page || 1,
+            limit: q.limit || list.length || 10,
             total: list.length,
             totalPages: 1,
             hasNextPage: false,
@@ -114,7 +120,7 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
         }
       }
     },
-    [currentResource, resourceKey, query, token, showToast],
+    [currentResource, resourceKey, token, showToast],
   );
 
   const fetchExtraContext = useCallback(async () => {
@@ -133,14 +139,31 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
   }, [resourceKey]);
 
   useEffect(() => {
-    void fetchItems(query);
-    void fetchExtraContext();
-  }, [fetchItems, fetchExtraContext, query]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void fetchItems(query);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchItems, query]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        void fetchExtraContext();
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchExtraContext]);
 
   const handleQueryChange = (patch: Partial<QueryParamsState>) => {
-    const nextQuery = { ...query, ...patch };
-    setQuery(nextQuery);
-    void fetchItems(nextQuery);
+    setQuery((prev) => ({ ...prev, ...patch }));
   };
 
   const handleSave = async (

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
   X,
@@ -18,10 +17,14 @@ import {
 import Link from "next/link";
 import { EASE } from "@/lib/motion-presets";
 import { cn, getAssetUrl, getCanonicalAssetKey } from "@/lib/utils";
-import { checkBackendHealth, getOptionalApi, unwrapCollection } from "@/lib/api-client";
+import { checkBackendHealth, getOptionalApi, unwrapCollection, type ApiRecord, type PaginatedData } from "@/lib/api-client";
 import { DEFAULT_HERO_IMAGE } from "@/lib/site-data";
-import { useSiteData } from "@/components/site/SiteDataProvider";
 import { staticGalleryItems } from "@/data/gallery";
+import {
+  isImageAssetUrl,
+  isPressReleaseEventType,
+  isStrictlyPublished,
+} from "@/lib/gallery-utils";
 
 function text(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
@@ -49,83 +52,97 @@ function cleanTitle(raw: string): string {
 }
 
 export function PressReleaseClient() {
-  const siteData = useSiteData();
-  const isBackendConnected = siteData.backendConnected !== false;
-  const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [extraApiImages, setExtraApiImages] = useState<PressReleaseImage[]>([]);
-  const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState<boolean>(true);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const pageSize = 24;
-
-  const handleImageError = (src: string) => {
-    setFailedUrls((prev) => {
-      const next = new Set(prev);
-      next.add(src);
-      return next;
-    });
-  };
 
   useEffect(() => {
     let isMounted = true;
     const fetchLivePressReleaseImages = async () => {
       try {
-        const dirGalleryRes = await getOptionalApi<any>(
-          "/gallery?page=1&limit=500&sortBy=createdAt&sortOrder=desc&eventType=PressRelease&isPublished=true"
+        const dirGalleryRes = await getOptionalApi<ApiRecord[] | PaginatedData<ApiRecord>>(
+          "/gallery?page=1&limit=500&sortBy=createdAt&sortOrder=desc&eventType=PressRelease&isPublished=true",
         );
 
-        const dirItems = unwrapCollection<any>(dirGalleryRes);
+        const dirItems = unwrapCollection<ApiRecord>(dirGalleryRes);
 
-        // Map 1:1 with database records so public web portal cards match admin panel records exactly
+        // Map strictly to PressRelease & isPublished === true image records
         const fetchedFromDb: PressReleaseImage[] = (Array.isArray(dirItems) ? dirItems : [])
-          .filter((item: any) => item?.isPublished !== false && String(item?.isPublished) !== "false")
-          .map((item: any) => {
+          .filter(
+            (item) =>
+              isPressReleaseEventType(item?.eventType) && isStrictlyPublished(item, true),
+          )
+          .flatMap((item) => {
             const rawTitle = text(item.eventName || item.title, "Press Release Media");
             const formattedTitle = cleanTitle(rawTitle);
-            const urls = Array.isArray(item.fileUrl)
-              ? item.fileUrl
-              : typeof item.fileUrl === "string" && item.fileUrl.trim()
-              ? [item.fileUrl]
-              : [];
-            const validUrl = urls.find((u: string) => !u.toLowerCase().includes("press_13")) || urls[0] || "";
-            return {
-              src: validUrl,
+            const urls = (
+              Array.isArray(item.fileUrl)
+                ? item.fileUrl
+                : typeof item.fileUrl === "string" && item.fileUrl.trim()
+                  ? [item.fileUrl]
+                  : []
+            ).filter(
+              (u: unknown): u is string =>
+                typeof u === "string" && isImageAssetUrl(u) && !u.toLowerCase().includes("press_13"),
+            );
+            const date =
+              typeof item.createdAt === "string" || item.createdAt instanceof Date
+                ? new Date(item.createdAt).toISOString().split("T")[0]
+                : undefined;
+            return urls.map((url) => ({
+              src: url,
               alt: formattedTitle,
               title: formattedTitle,
-              date: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : undefined,
+              date,
               source: "database" as const,
-            };
-          })
-          .filter((img) => Boolean(img.src) && !img.src.toLowerCase().includes("press_13"));
+            }));
+          });
 
         if (isMounted) {
-          const online = Boolean(dirGalleryRes) || isBackendConnected || (await checkBackendHealth());
+          const online = Boolean(dirGalleryRes) || (await checkBackendHealth());
           const staticPress: PressReleaseImage[] = online
             ? []
             : staticGalleryItems
-                .filter((i) => (i.directory && String(i.directory).toLowerCase().includes("press")) || (i.eventType && String(i.eventType).toLowerCase().includes("press")))
-                .map((item: any) => {
+                .filter(
+                  (i) =>
+                    isPressReleaseEventType(i?.eventType) &&
+                    isStrictlyPublished(i as Record<string, unknown>, false),
+                )
+                .flatMap((item) => {
                   const rawTitle = text(item.eventName || item.title, "Press Release Media");
                   const formattedTitle = cleanTitle(rawTitle);
-                  const urls = Array.isArray(item.fileUrl)
-                    ? item.fileUrl
-                    : typeof item.fileUrl === "string" && item.fileUrl.trim()
-                    ? [item.fileUrl]
-                    : [];
-                  const validUrl = urls.find((u: string) => !u.toLowerCase().includes("press_13")) || urls[0] || "";
-                  return {
-                    src: validUrl,
+                  const urls = (
+                    Array.isArray(item.fileUrl)
+                      ? item.fileUrl
+                      : typeof item.fileUrl === "string" && item.fileUrl.trim()
+                        ? [item.fileUrl]
+                        : []
+                  ).filter(
+                    (u: unknown): u is string =>
+                      typeof u === "string" &&
+                      isImageAssetUrl(u) &&
+                      !u.toLowerCase().includes("press_13"),
+                  );
+                  const date = item.createdAt
+                    ? new Date(item.createdAt).toISOString().split("T")[0]
+                    : undefined;
+                  return urls.map((url) => ({
+                    src: url,
                     alt: formattedTitle,
                     title: formattedTitle,
-                    date: item.createdAt ? new Date(item.createdAt).toISOString().split("T")[0] : undefined,
+                    date,
                     source: "database" as const,
-                  };
-                })
-                .filter((img) => Boolean(img.src) && !img.src.toLowerCase().includes("press_13"));
+                  }));
+                });
 
-          const primaryList = online ? fetchedFromDb : (fetchedFromDb.length > 0 ? fetchedFromDb : staticPress);
+          const primaryList = online
+            ? fetchedFromDb
+            : fetchedFromDb.length > 0
+              ? fetchedFromDb
+              : staticPress;
           const combined: PressReleaseImage[] = [];
           const seenKeys = new Set<string>();
 
@@ -154,14 +171,14 @@ export function PressReleaseClient() {
     const seen = new Set<string>();
     const uniqueList: PressReleaseImage[] = [];
     for (const img of extraApiImages) {
-      if (!img.src || img.src.toLowerCase().includes("press_13") || failedUrls.has(img.src)) continue;
+      if (!img.src || img.src.toLowerCase().includes("press_13")) continue;
       const key = getCanonicalAssetKey(img.src);
       if (!key || seen.has(key)) continue;
       seen.add(key);
       uniqueList.push(img);
     }
     return uniqueList;
-  }, [extraApiImages, failedUrls]);
+  }, [extraApiImages]);
 
   const filteredImages = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -176,14 +193,16 @@ export function PressReleaseClient() {
   }, [allImages, searchQuery]);
 
   const totalPages = Math.ceil(filteredImages.length / pageSize) || 1;
+  const safeCurrentPage = Math.min(currentPage, totalPages);
   const paginatedImages = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const start = (safeCurrentPage - 1) * pageSize;
     return filteredImages.slice(start, start + pageSize);
-  }, [filteredImages, currentPage, pageSize]);
+  }, [filteredImages, safeCurrentPage, pageSize]);
 
-  useEffect(() => {
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
     setCurrentPage(1);
-  }, [searchQuery]);
+  };
 
   const currentLightboxImage =
     lightboxIndex !== null && filteredImages[lightboxIndex]
@@ -204,12 +223,16 @@ export function PressReleaseClient() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (lightboxIndex === null) return;
       if (e.key === "Escape") setLightboxIndex(null);
-      if (e.key === "ArrowLeft") handlePrevLightbox();
-      if (e.key === "ArrowRight") handleNextLightbox();
+      if (e.key === "ArrowLeft") {
+        setLightboxIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : filteredImages.length - 1));
+      }
+      if (e.key === "ArrowRight") {
+        setLightboxIndex((prev) => (prev !== null && prev < filteredImages.length - 1 ? prev + 1 : 0));
+      }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lightboxIndex, filteredImages]);
+  }, [lightboxIndex, filteredImages.length]);
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24 flex flex-col font-sans">
@@ -275,13 +298,13 @@ export function PressReleaseClient() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               placeholder="Search press releases..."
               className="w-full pl-10 pr-9 py-2.5 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1a5d9c] shadow-2xs transition-all"
             />
             {searchQuery && (
               <button
-                onClick={() => setSearchQuery("")}
+                onClick={() => handleSearchChange("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="size-4" />
@@ -292,24 +315,33 @@ export function PressReleaseClient() {
 
 
         {/* Media Grid */}
-        {filteredImages.length === 0 ? (
+        {loading ? (
+          <div className="mt-12 flex flex-col items-center justify-center py-12 text-muted-foreground">
+            <div className="size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            <p className="mt-3 text-xs font-medium">Loading press releases...</p>
+          </div>
+        ) : filteredImages.length === 0 ? (
           <div className="rounded-2xl border border-border bg-card text-card-foreground p-12 text-center my-12 shadow-sm">
             <ImageIcon className="mx-auto size-12 text-muted-foreground mb-3" />
             <h3 className="text-lg font-semibold text-foreground">No press release images found</h3>
             <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
-              No press releases match your search query &quot;{searchQuery}&quot;. Try resetting your search filter.
+              {searchQuery.trim()
+                ? `No press releases match your search query "${searchQuery}". Try resetting your search filter.`
+                : "No published press release images are available at the moment."}
             </p>
-            <button
-              onClick={() => setSearchQuery("")}
-              className="mt-5 rounded-lg bg-gold/20 px-4 py-2 text-xs font-bold text-amber-500 border border-gold/40 hover:bg-gold/30 transition-colors"
-            >
-              Clear Search
-            </button>
+            {searchQuery.trim() && (
+              <button
+                onClick={() => handleSearchChange("")}
+                className="mt-5 rounded-lg bg-gold/20 px-4 py-2 text-xs font-bold text-amber-500 border border-gold/40 hover:bg-gold/30 transition-colors"
+              >
+                Clear Search
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {paginatedImages.map((img, idx) => {
-              const globalIdx = (currentPage - 1) * pageSize + idx;
+              const globalIdx = (safeCurrentPage - 1) * pageSize + idx;
               return (
                 <motion.article
                   key={`${img.src}-${globalIdx}`}
@@ -324,7 +356,6 @@ export function PressReleaseClient() {
                       src={getAssetUrl(img.src)}
                       alt={img.alt}
                       loading="lazy"
-                      onError={() => handleImageError(img.src)}
                       className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

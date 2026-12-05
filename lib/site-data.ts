@@ -275,8 +275,12 @@ export async function getSiteData(): Promise<SiteData> {
     return item.isPublished === true;
   });
 
-  const apiGallery = unwrapCollection(galleryResponse);
-  const finalGallery = galleryResponse ? apiGallery : [];
+  const apiGallery = unwrapCollection<Record<string, unknown>>(galleryResponse);
+  const finalGallery = (galleryResponse ? apiGallery : []).filter((item) => {
+    if (!item) return false;
+    const rawType = String(item.eventType || "").trim().toLowerCase();
+    return item.isPublished === true && rawType !== "pressrelease";
+  });
 
   const apiReviews = unwrapCollection(reviewsResponse);
   const finalReviews = reviewsResponse ? apiReviews : [];
