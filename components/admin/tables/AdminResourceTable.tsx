@@ -6,7 +6,6 @@ import {
   SlidersHorizontal,
   List,
   Workflow,
-  Grid,
   Plus,
   Search,
   Trash2,
@@ -44,6 +43,96 @@ import { HomePreviewModal } from "../modals/HomePreviewModal";
 import { SmartFileThumbnail } from "@/components/ui/SmartFileThumbnail";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { toCleanRelativeAssetPath, formatHref } from "@/lib/utils";
+import { useToast } from "@/contexts/toast-context";
+
+function PublishedStatusControl({
+  isPublished,
+  canEdit,
+  isAbandoned = false,
+  updating = false,
+  compact = false,
+  onChange,
+}: {
+  isPublished: boolean;
+  canEdit: boolean;
+  isAbandoned?: boolean;
+  updating?: boolean;
+  compact?: boolean;
+  onChange?: (nextPublished: boolean) => Promise<void> | void;
+}) {
+  if (isAbandoned) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 font-bold text-amber-800 shadow-2xs tracking-wide ${
+          compact ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-xs"
+        }`}
+      >
+        <span className="h-1.5 w-1.5 rounded-full shrink-0 bg-amber-500" />
+        <span>Abandon</span>
+      </span>
+    );
+  }
+
+  const pubStr = isPublished ? "Published" : "Draft";
+  const sizeBadgeClasses = compact ? "px-2.5 py-0.5 text-[11px]" : "px-3 py-1 text-xs";
+
+  if (canEdit && onChange) {
+    return (
+      <button
+        type="button"
+        disabled={updating}
+        onClick={(e) => {
+          e.stopPropagation();
+          void onChange(!isPublished);
+        }}
+        className={`inline-flex items-center gap-1.5 rounded-full font-bold border shadow-2xs tracking-wide transition shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-wait ${sizeBadgeClasses} ${
+          isPublished
+            ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-300"
+            : "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 hover:border-rose-300"
+        }`}
+        title={isPublished ? "Published — click to switch to Draft" : "Draft — click to switch to Published"}
+        aria-label={`Status: ${pubStr}. Click to switch to ${isPublished ? "Draft" : "Published"}`}
+      >
+        {updating ? (
+          <LoaderCircle
+            size={compact ? 11 : 12}
+            className={`animate-spin shrink-0 ${
+              isPublished ? "text-emerald-600" : "text-rose-600"
+            }`}
+          />
+        ) : (
+          <span
+            className={`h-2 w-2 rounded-full shrink-0 ${
+              isPublished
+                ? "bg-emerald-500 shadow-xs shadow-emerald-400 animate-pulse"
+                : "bg-rose-500 shadow-xs shadow-rose-400"
+            }`}
+          />
+        )}
+        <span>{pubStr}</span>
+      </button>
+    );
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full font-bold border shadow-2xs tracking-wide shrink-0 ${sizeBadgeClasses} ${
+        isPublished
+          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+          : "border-rose-200 bg-rose-50 text-rose-800"
+      }`}
+    >
+      <span
+        className={`h-2 w-2 rounded-full shrink-0 ${
+          isPublished
+            ? "bg-emerald-500 shadow-xs shadow-emerald-400 animate-pulse"
+            : "bg-rose-500 shadow-xs shadow-rose-400"
+        }`}
+      />
+      <span>{pubStr}</span>
+    </span>
+  );
+}
 
 function Empty({
   text,
@@ -1754,13 +1843,14 @@ export function ResourceView({
     isMediaResource &&
     query.filterKey === "eventType" &&
     String(query.filterValue || "").toLowerCase() === "abandon";
-  const [viewMode, setViewMode] = useState<"grid" | "list">(isMediaResource ? "grid" : "list");
   const [menuViewMode, setMenuViewMode] = useState<"table" | "flow">("table");
   const [detailItem, setDetailItem] = useState<RecordItem | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [localSearch, setLocalSearch] = useState(query.search || "");
   const [internalSearching, setInternalSearching] = useState(false);
   const isSearching = Boolean(isSearchingProp || internalSearching);
+  const { showToast } = useToast();
 
   useEffect(() => {
     if (detailItem && !items.some((i) => itemId(i) === itemId(detailItem))) {
@@ -1859,6 +1949,32 @@ export function ResourceView({
     }
   }, [onQueryChange]);
 
+  const handlePublishedStatusChange = useCallback(
+    async (item: RecordItem, newPublished: boolean) => {
+      const id = itemId(item);
+      if (!id) return;
+      setUpdatingStatusId(id);
+      try {
+        await http.patch(
+          `${API_URL}/${resourcePath[resource.key]}/${id}`,
+          { isPublished: newPublished },
+          { headers: token ? { Authorization: `Bearer ${token}` } : undefined }
+        );
+        showToast(
+          `Status updated to ${newPublished ? "Published" : "Draft"}.`,
+          "success"
+        );
+        onQueryChange({});
+      } catch (err) {
+        console.error("Failed to update isPublished", err);
+        showToast("Failed to update status.", "error");
+      } finally {
+        setUpdatingStatusId(null);
+      }
+    },
+    [resource.key, token, onQueryChange, showToast]
+  );
+
   // Debounced live search: auto-searches after 450ms of user typing without breaking input flow
   useEffect(() => {
     if (resource.key === "school-settings") return;
@@ -1949,7 +2065,7 @@ export function ResourceView({
           </div>
 
           {/* Right: Search Box & View Mode Toggle (search removed for school-settings as there is only one record) */}
-          {(resource.key !== "school-settings" || isMediaResource || isMenuResource) && (
+          {(resource.key !== "school-settings" || isMenuResource) && (
             <div className="flex items-center gap-2.5 shrink-0 self-stretch sm:self-auto justify-between sm:justify-end">
               {resource.key !== "school-settings" && (
                 <div className="relative flex-1 sm:w-64 sm:flex-initial">
@@ -1986,25 +2102,6 @@ export function ResourceView({
                   )}
                 </div>
               )}
-
-            {isMediaResource && (
-              <div className="inline-flex items-center rounded-xl border border-blue-200 bg-blue-50/90 p-1 shrink-0">
-                <button
-                  onClick={() => setViewMode("grid")}
-                  className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${viewMode === "grid" ? "bg-white text-[#1a5d9c] shadow-2xs border border-blue-200" : "text-slate-500 hover:text-slate-700"
-                    }`}
-                >
-                  <Grid size={14} /> Grid
-                </button>
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition ${viewMode === "list" ? "bg-white text-[#1a5d9c] shadow-2xs border border-blue-200" : "text-slate-500 hover:text-slate-700"
-                    }`}
-                >
-                  <List size={14} /> Table
-                </button>
-              </div>
-            )}
 
             {isMenuResource && (
               <div className="inline-flex items-center rounded-xl border border-blue-200 bg-blue-50/90 p-1 shrink-0">
@@ -2068,7 +2165,7 @@ export function ResourceView({
         )}
 
         {/* Content View */}
-        {viewMode === "grid" && isMediaResource ? (
+        {isMediaResource ? (
           <div className="p-6">
             {(loading || isSearching) ? (
               <div className="py-16 text-center flex flex-col items-center justify-center gap-2.5">
@@ -2086,6 +2183,7 @@ export function ResourceView({
                   const currentItemId = itemId(item);
                   const isAbandonedItem = Boolean(item.isAbandoned);
                   const isChecked = activeSelectedIds.includes(currentItemId);
+                  const isPub = item.isPublished === true || String(item.isPublished) === "true";
                   return (
                     <div
                       key={currentItemId}
@@ -2161,13 +2259,23 @@ export function ResourceView({
                         </div>
                       </div>
 
-                      <div className="p-3">
+                      <div className="p-3 space-y-2">
                         <p className="truncate text-xs font-bold text-[#102a4c]">
                           {String(item.eventName || item.title || item.name || item.originalname || "Untitled Asset")}
                         </p>
-                        <p className="mt-0.5 truncate text-[11px] text-slate-400">
-                          {String(item.eventType || item.category || "General")}
-                        </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-[11px] text-slate-400">
+                            {String(item.eventType || item.category || "General")}
+                          </p>
+                          <PublishedStatusControl
+                            isPublished={isPub}
+                            canEdit={canEdit}
+                            isAbandoned={isAbandonedItem}
+                            updating={updatingStatusId === currentItemId}
+                            compact
+                            onChange={(nextPublished) => handlePublishedStatusChange(item, nextPublished)}
+                          />
+                        </div>
                       </div>
                     </div>
                   );
@@ -2425,85 +2533,16 @@ export function ResourceView({
                           }
 
                           if (field === "isPublished") {
-                            if (item.isAbandoned) {
-                              return (
-                                <td key={field} className="whitespace-nowrap px-5 py-4 text-center">
-                                  <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border border-amber-200 bg-amber-50 text-amber-800 shadow-2xs tracking-wide">
-                                    <span className="h-2 w-2 rounded-full shrink-0 bg-amber-500" />
-                                    <span>Abandon</span>
-                                  </span>
-                                </td>
-                              );
-                            }
-
                             const isPub = item[field] === true || String(item[field]) === "true";
-                            const pubStr = isPub ? "Published" : "Draft";
-
                             return (
                               <td key={field} className="whitespace-nowrap px-5 py-4 text-center">
-                                {canEdit ? (
-                                  <div className="relative inline-flex items-center">
-                                    <select
-                                      value={pubStr}
-                                      onChange={async (e) => {
-                                        const newPublished = e.target.value === "Published";
-                                        try {
-                                          await http.patch(
-                                            `${API_URL}/${resourcePath[resource.key]}/${itemId(item)}`,
-                                            { isPublished: newPublished },
-                                            { headers: token ? { Authorization: `Bearer ${token}` } : undefined }
-                                          );
-                                          onQueryChange({});
-                                        } catch (err) {
-                                          console.error("Failed to update isPublished", err);
-                                        }
-                                      }}
-                                      className={`appearance-none cursor-pointer inline-flex items-center rounded-full pl-6 pr-6 py-1 text-xs font-bold border shadow-2xs transition outline-none ${
-                                        isPub
-                                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100/80"
-                                          : "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100/80"
-                                      }`}
-                                      title="Click to change published status"
-                                    >
-                                      <option value="Published" className="text-slate-900 bg-white font-semibold">
-                                        Published
-                                      </option>
-                                      <option value="Draft" className="text-slate-900 bg-white font-semibold">
-                                        Draft
-                                      </option>
-                                    </select>
-                                    <span
-                                      className={`pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full ${
-                                        isPub
-                                          ? "bg-emerald-500 shadow-xs shadow-emerald-400 animate-pulse"
-                                          : "bg-rose-500 shadow-xs shadow-rose-400"
-                                      }`}
-                                    />
-                                    <ChevronDown
-                                      size={12}
-                                      className={`pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 ${
-                                        isPub ? "text-emerald-600" : "text-rose-600"
-                                      }`}
-                                    />
-                                  </div>
-                                ) : (
-                                  <span
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border shadow-2xs tracking-wide ${
-                                      isPub
-                                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                                        : "border-rose-200 bg-rose-50 text-rose-800"
-                                    }`}
-                                  >
-                                    <span
-                                      className={`h-2 w-2 rounded-full shrink-0 ${
-                                        isPub
-                                          ? "bg-emerald-500 shadow-xs shadow-emerald-400 animate-pulse"
-                                          : "bg-rose-500 shadow-xs shadow-rose-400"
-                                      }`}
-                                    />
-                                    <span>{pubStr}</span>
-                                  </span>
-                                )}
+                                <PublishedStatusControl
+                                  isPublished={isPub}
+                                  canEdit={canEdit}
+                                  isAbandoned={Boolean(item.isAbandoned)}
+                                  updating={updatingStatusId === currentItemId}
+                                  onChange={(nextPublished) => handlePublishedStatusChange(item, nextPublished)}
+                                />
                               </td>
                             );
                           }
