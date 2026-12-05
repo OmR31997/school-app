@@ -421,11 +421,19 @@ export function HomeLayoutEditorModal({
       const isImageFile =
         file.type.startsWith("image/") ||
         /\.(jpg|jpeg|png|webp|gif|svg|bmp|ico|avif|tiff?|heic|heif)$/i.test(file.name);
-      const resolvedEventType = isImageFile ? "Others" : eventType;
+      const isVideoFile =
+        file.type.startsWith("video/") ||
+        /\.(mp4|webm|mov|avi|mkv|m4v|wmv|flv|3gp|ogv|mpeg|mpg)$/i.test(file.name);
+      const resolvedEventType = isImageFile
+        ? "Others"
+        : isVideoFile && (!eventType || eventType === "Others")
+          ? "Videos"
+          : eventType;
 
       const formData = new FormData();
       formData.append("file", file);
       formData.append("eventType", resolvedEventType);
+      formData.append("storeInGallery", "true");
       if (folder) {
         formData.append("folder", folder);
       }
@@ -3524,10 +3532,11 @@ export function HomeLayoutEditorModal({
                                 accept="video/mp4,video/webm,video/*"
                                 onChange={async (e) => {
                                   const file = e.target.files?.[0];
+                                  e.target.value = "";
                                   if (file) {
                                     setUploadingCard("video");
                                     try {
-                                      const url = await uploadImage(file, "Videos", "indian-public-school/assets/Videos");
+                                      const url = await uploadImage(file, "Videos");
                                       if (url) {
                                         updateVideoData({ videoUrl: url });
                                       }
