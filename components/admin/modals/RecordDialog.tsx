@@ -29,6 +29,7 @@ import { isPdfFile, isWordFile, isExcelFile, getCloudinaryInlineViewerUrl } from
 import { SmartFileThumbnail } from "@/components/ui/SmartFileThumbnail";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { toCleanRelativeAssetPath, getAssetUrl, formatHref, formatPhoneNumber, handlePhoneKeyDown, isPhoneField } from "@/lib/utils";
+import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, mapPublishedPagesToOptions } from "@/lib/site-pages";
 import { HomeLayoutEditorModal } from "./HomeLayoutEditorModal";
 import { Resource, RecordItem } from "../types/admin.types";
 import { API_URL, resources } from "../config/admin.config";
@@ -128,6 +129,8 @@ export function RecordDialog({
   }, [pendingFiles]);
 
   const [publishedPagesState, setPublishedPagesState] = useState<RecordItem[]>([]);
+  const [hasFetchedPublishedPages, setHasFetchedPublishedPages] = useState(false);
+  const [customUrlFields, setCustomUrlFields] = useState<Record<string, boolean>>({});
 
   React.useEffect(() => {
     let isMounted = true;
@@ -135,8 +138,9 @@ export function RecordDialog({
       .get(`${API_URL}/pages/published`)
       .then((res) => {
         const parsed = asPaginatedPayload(res.data);
-        if (isMounted && Array.isArray(parsed.items) && parsed.items.length > 0) {
+        if (isMounted && Array.isArray(parsed.items)) {
           setPublishedPagesState(parsed.items);
+          setHasFetchedPublishedPages(true);
         }
       })
       .catch(() => {});
@@ -146,20 +150,11 @@ export function RecordDialog({
   }, []);
 
   const effectiveSectionPages = React.useMemo(() => {
-    const pageMap = new Map<string, RecordItem>();
-    (allSectionPages || []).forEach((p) => {
-      const id = String(p.slug || p.targetUrl || p._id || p.publicId || "");
-      if (id) pageMap.set(id, p);
-    });
-    (publishedPagesState || []).forEach((p) => {
-      const id = String(p.slug || p.targetUrl || p._id || p.publicId || "");
-      if (id) {
-        const existing = pageMap.get(id) || {};
-        pageMap.set(id, { ...existing, ...p, isPublished: true });
-      }
-    });
-    return Array.from(pageMap.values());
-  }, [allSectionPages, publishedPagesState]);
+    if (hasFetchedPublishedPages) {
+      return publishedPagesState;
+    }
+    return allSectionPages || [];
+  }, [allSectionPages, publishedPagesState, hasFetchedPublishedPages]);
 
   const setValue = (field: string, value: unknown) => {
     if (onClearError && formError) onClearError();
@@ -876,53 +871,37 @@ export function RecordDialog({
                   </div>
                 ) : field === "targetUrl" || field === "redirectUrl" || field === "linkUrl" ? (
                   (() => {
-                    const defaultSitePages = [
-                      { title: "Home", url: "/" },
-                      { title: "About Us", url: "/about" },
-                      { title: "Student Admissions", url: "/admission" },
-                      { title: "Pictures & Photo Albums", url: "/gallery/album" },
-                      { title: "Photo & Picture Gallery", url: "/gallery" },
-                      { title: "Video Gallery", url: "/gallery/videos" },
-                      { title: "Academics & Courses Offered", url: "/academics/courses-offered" },
-                      { title: "Mandatory Public Disclosure", url: "/mandatory-disclosure" },
-                      { title: "School Establishment & Trust", url: "/about-us/school-establishment" },
-                      { title: "CBSE Affiliation Details", url: "/about-us/affiliation" },
-                      { title: "Career Opportunities", url: "/careers" },
-                      { title: "Notice & News", url: "/news" },
-                      { title: "Contact Us", url: "/contact-us" },
-                      { title: "Other Link", url: "/other" },
-                    ];
+                    const fixedPages = FIXED_SITE_PAGES;
+                    const sectionPages = HOME_SECTION_PAGES;
+                    const reservedUrls = new Set<string>([
+                      ...fixedPages.map((p) => p.url),
+                      ...sectionPages.map((p) => p.url),
+                    ]);
+                    const dynamicPages = mapPublishedPagesToOptions(effectiveSectionPages, reservedUrls);
+                    const allPages = [...fixedPages, ...dynamicPages, ...sectionPages];
 
-                    const pagesMap = new Map<string, string>();
-                    defaultSitePages.forEach((p) => pagesMap.set(p.url, p.title));
-                    effectiveSectionPages.forEach((p) => {
-                      const isPublished = p.isPublished !== false && p.isPublished !== "false";
-                      if (!isPublished) return;
-                      const rawPageUrl = String(p.targetUrl || (p.slug ? `/pages/${p.slug}` : "")).trim();
-                      const pageUrl = formatHref(rawPageUrl);
-                      if (pageUrl) {
-                        pagesMap.set(pageUrl, String(p.title || pageUrl));
-                      }
-                    });
-
-                    const allPages = Array.from(pagesMap.entries())
-                      .map(([url, title]) => ({ url, title }))
-                      .sort((a, b) => a.title.localeCompare(b.title));
                     const currentVal = String(values[field] || "").trim();
-                    const isKnownPage = allPages.some((p) => p.url === currentVal);
+                    const matchedPage = allPages.find((p) => p.url === currentVal);
+                    const isCustomMode =
+                      customUrlFields[field] !== undefined
+                        ? customUrlFields[field]
+                        : !matchedPage;
 
                     return (
                       <div className="space-y-2">
                         <div className="relative">
                           <select
-                            value={isKnownPage ? currentVal : "__custom__"}
+                            value={!isCustomMode && matchedPage ? matchedPage.url : "__custom__"}
                             onChange={(e) => {
                               const val = e.target.value;
-                              if (val !== "__custom__") {
+                              if (val === "__custom__") {
+                                setCustomUrlFields((prev) => ({ ...prev, [field]: true }));
+                              } else {
+                                setCustomUrlFields((prev) => ({ ...prev, [field]: false }));
                                 setValue(field, val);
                                 const matched = allPages.find((p) => p.url === val);
                                 if (matched && (!values.title || values.title === "")) {
-                                  setValue("title", matched.title);
+                                  setValue("title", matched.title.replace(/\s*\(Section\)$/, ""));
                                 }
                               }
                             }}
@@ -930,9 +909,27 @@ export function RecordDialog({
                           >
                             <option value="__custom__">Custom URL / External Link (Type below)...</option>
 
-                            <optgroup label="Website Pages">
-                              {allPages.map((page) => (
-                                <option key={page.url} value={page.url}>
+                            <optgroup label="Fixed Website Pages">
+                              {fixedPages.map((page) => (
+                                <option key={`fixed-${page.url}`} value={page.url}>
+                                  {page.title} ({page.url})
+                                </option>
+                              ))}
+                            </optgroup>
+
+                            {dynamicPages.length > 0 && (
+                              <optgroup label="Pages (From Page Management)">
+                                {dynamicPages.map((page) => (
+                                  <option key={`page-${page.url}`} value={page.url}>
+                                    {page.title} ({page.url})
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+
+                            <optgroup label="Homepage Sections">
+                              {sectionPages.map((page) => (
+                                <option key={`section-${page.url}`} value={page.url}>
                                   {page.title} ({page.url})
                                 </option>
                               ))}
@@ -943,15 +940,18 @@ export function RecordDialog({
 
                         <input
                           type="text"
-                          required={required && !isKnownPage}
-                          disabled={isKnownPage}
+                          required={required && isCustomMode}
+                          disabled={!isCustomMode}
                           placeholder="e.g. /pages/about-us or https://external-link.com"
                           value={String(values[field] ?? "")}
-                          onChange={(event) => setValue(field, event.target.value)}
+                          onChange={(event) => {
+                            setCustomUrlFields((prev) => ({ ...prev, [field]: true }));
+                            setValue(field, event.target.value);
+                          }}
                           className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#1a5d9c] focus:ring-2 focus:ring-blue-100 shadow-2xs disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
                         />
                         <p className="text-[11px] text-slate-400">
-                          Pick a page from the dropdown list, or type a custom internal/external URL above.
+                          Pick a fixed page or Page Management record from the dropdown list, or select Custom URL to type an internal/external URL above.
                         </p>
                       </div>
                     );

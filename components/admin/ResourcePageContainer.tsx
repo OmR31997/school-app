@@ -127,7 +127,7 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
     if (resourceKey === "pages" || resourceKey === "menu-items") {
       try {
         const [pagesRes, menuRes] = await Promise.all([
-          http.get(`${API_URL}/pages`, { params: { isPublished: true, limit: 100 } }),
+          http.get(`${API_URL}/pages/published`),
           http.get(`${API_URL}/menu-items`, { params: { limit: 200 } }),
         ]);
         setPublishedPages(asItems(pagesRes.data));

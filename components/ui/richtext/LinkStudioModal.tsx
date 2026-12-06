@@ -5,6 +5,7 @@ import { Link as LinkIcon, X, CheckCircle2, Trash2, Check, Globe, Building2, Shi
 import http from "@/lib/http";
 import { API_URL } from "@/lib/api-client";
 import { formatHref } from "@/lib/utils";
+import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, mapPublishedPagesToOptions } from "@/lib/site-pages";
 
 export interface LinkStudioModalProps {
     isOpen: boolean;
@@ -70,6 +71,7 @@ export const LinkStudioModal: React.FC<LinkStudioModalProps> = ({
 }) => {
     const [linkMode, setLinkMode] = useState<"internal" | "external">("internal");
     const [rawApiItems, setRawApiItems] = useState<any[]>([]);
+    const [rawPublishedPages, setRawPublishedPages] = useState<any[]>([]);
     const [loadingMenu, setLoadingMenu] = useState<boolean>(false);
     const [securityNotice, setSecurityNotice] = useState<string>("");
 
@@ -92,10 +94,17 @@ export const LinkStudioModal: React.FC<LinkStudioModalProps> = ({
         const fetchDynamicMenu = async () => {
             setLoadingMenu(true);
             try {
-                const res = await http.get(`${API_URL}/menu-items?publishedOnly=true`);
-                const items = res.data?.data ?? res.data ?? [];
+                const [menuRes, pagesRes] = await Promise.all([
+                    http.get(`${API_URL}/menu-items?publishedOnly=true`),
+                    http.get(`${API_URL}/pages/published`),
+                ]);
+                const items = menuRes.data?.data ?? menuRes.data ?? [];
                 if (isMounted && Array.isArray(items) && items.length > 0) {
                     setRawApiItems(items);
+                }
+                const pages = pagesRes.data?.data ?? pagesRes.data ?? [];
+                if (isMounted && Array.isArray(pages)) {
+                    setRawPublishedPages(pages);
                 }
             } catch (e) {
                 // Ignore API error gracefully
@@ -110,24 +119,39 @@ export const LinkStudioModal: React.FC<LinkStudioModalProps> = ({
         };
     }, [isOpen]);
 
-    // Combine and recursively parse menuItems from API response & props
-    const dynamicMenuItems = useMemo(() => {
+    const { fixedOptions, dynamicPageOptions, menuOnlyOptions, sectionOptions, allInternalOptions } = useMemo(() => {
+        const fixedOpts = FIXED_SITE_PAGES.map((p) => ({ title: p.title, rawTitle: p.title, url: p.url }));
+        const sectionOpts = HOME_SECTION_PAGES.map((p) => ({ title: p.title, rawTitle: p.title.replace(/\s*\(Section\)$/, ""), url: p.url }));
+        const reserved = new Set<string>([
+            ...fixedOpts.map((p) => p.url),
+            ...sectionOpts.map((p) => p.url),
+        ]);
+
+        const pageOpts = mapPublishedPagesToOptions(rawPublishedPages, reserved).map((p) => ({
+            title: p.title,
+            rawTitle: p.title,
+            url: p.url,
+        }));
+        pageOpts.forEach((p) => reserved.add(p.url));
+
         const rawList = propMenuItems && propMenuItems.length > 0 ? propMenuItems : rawApiItems;
         const parsed = parseMenuItemsRecursively(rawList);
-
-        // Deduplicate by URL
-        const unique: Array<{ title: string; rawTitle: string; url: string }> = [];
-        const seenUrls = new Set<string>();
-
+        const menuOpts: Array<{ title: string; rawTitle: string; url: string }> = [];
         parsed.forEach((item) => {
-            if (!seenUrls.has(item.url)) {
-                seenUrls.add(item.url);
-                unique.push(item);
+            if (!reserved.has(item.url)) {
+                reserved.add(item.url);
+                menuOpts.push(item);
             }
         });
 
-        return unique;
-    }, [propMenuItems, rawApiItems]);
+        return {
+            fixedOptions: fixedOpts,
+            dynamicPageOptions: pageOpts,
+            menuOnlyOptions: menuOpts,
+            sectionOptions: sectionOpts,
+            allInternalOptions: [...fixedOpts, ...pageOpts, ...menuOpts, ...sectionOpts],
+        };
+    }, [propMenuItems, rawApiItems, rawPublishedPages]);
 
     // Security sanitizer for external URLs
     const sanitizeExternalUrl = (raw: string): string => {
@@ -260,16 +284,16 @@ export const LinkStudioModal: React.FC<LinkStudioModalProps> = ({
                     {linkMode === "internal" ? (
                         <div className="space-y-2">
                             <label className="block text-xs font-bold text-slate-700">
-                                Select Internal Page <span className="text-slate-400 font-normal">(Live menu-items API response)</span>
+                                Select Internal Page <span className="text-slate-400 font-normal">(Fixed pages, Page Management &amp; menus)</span>
                             </label>
 
-                            {/* Dropdown from API menuItems including nested subItems */}
+                            {/* Dropdown from fixed pages, Page Management records & menuItems */}
                             <select
-                                value={dynamicMenuItems.some((m) => m.url === linkUrl) ? linkUrl : ""}
+                                value={allInternalOptions.some((m) => m.url === linkUrl) ? linkUrl : ""}
                                 onChange={(e) => {
                                     const selectedUrl = e.target.value;
                                     setLinkUrl(selectedUrl);
-                                    const selectedItem = dynamicMenuItems.find((m) => m.url === selectedUrl);
+                                    const selectedItem = allInternalOptions.find((m) => m.url === selectedUrl);
                                     if (selectedItem && (!linkText || linkText === "https://")) {
                                         setLinkText(selectedItem.rawTitle);
                                     }
@@ -277,13 +301,40 @@ export const LinkStudioModal: React.FC<LinkStudioModalProps> = ({
                                 className="w-full appearance-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 outline-none focus:border-[#1a5d9c] focus:ring-2 focus:ring-blue-100 shadow-2xs cursor-pointer"
                             >
                                 <option value="" disabled>
-                                    {loadingMenu ? "-- Loading menuItems from API... --" : "-- Select Internal Page / Menu Item --"}
+                                    {loadingMenu ? "-- Loading pages & menus... --" : "-- Select Internal Page / Menu Item --"}
                                 </option>
-                                {dynamicMenuItems.map((item) => (
-                                    <option key={`${item.url}-${item.title}`} value={item.url}>
-                                        {item.title} ({item.url})
-                                    </option>
-                                ))}
+                                <optgroup label="Fixed Website Pages">
+                                    {fixedOptions.map((item) => (
+                                        <option key={`fixed-${item.url}`} value={item.url}>
+                                            {item.title} ({item.url})
+                                        </option>
+                                    ))}
+                                </optgroup>
+                                {dynamicPageOptions.length > 0 && (
+                                    <optgroup label="Pages (From Page Management)">
+                                        {dynamicPageOptions.map((item) => (
+                                            <option key={`page-${item.url}`} value={item.url}>
+                                                {item.title} ({item.url})
+                                            </option>
+                                        ))}
+                                    </optgroup>
+                                )}
+                                {menuOnlyOptions.length > 0 && (
+                                    <optgroup label="Navigation Menu Items">
+                                        {menuOnlyOptions.map((item) => (
+                                            <option key={`menu-${item.url}-${item.title}`} value={item.url}>
+                                                {item.title} ({item.url})
+                                            </option>
+                                        ))}
+                                    </optgroup>
+                                )}
+                                <optgroup label="Homepage Sections">
+                                    {sectionOptions.map((item) => (
+                                        <option key={`section-${item.url}`} value={item.url}>
+                                            {item.title} ({item.url})
+                                        </option>
+                                    ))}
+                                </optgroup>
                             </select>
 
                             {/* Disabled Input field for Internal Link Path */}

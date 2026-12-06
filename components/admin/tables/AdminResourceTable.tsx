@@ -43,6 +43,7 @@ import { HomePreviewModal } from "../modals/HomePreviewModal";
 import { SmartFileThumbnail } from "@/components/ui/SmartFileThumbnail";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { toCleanRelativeAssetPath, formatHref } from "@/lib/utils";
+import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, mapPublishedPagesToOptions, normalizePageUrl } from "@/lib/site-pages";
 import { useToast } from "@/contexts/toast-context";
 
 function PublishedStatusControl({
@@ -714,10 +715,10 @@ export function HeaderFooterSettingsCard({
           const list: { title: string; url: string }[] = [];
           parsed.items.forEach((p: any) => {
             const rawUrl = String(p.targetUrl || (p.slug ? `/pages/${p.slug}` : "")).trim();
-            if (rawUrl) {
-              const url = rawUrl.startsWith("/") || rawUrl.startsWith("http") ? rawUrl : `/${rawUrl}`;
+            const url = normalizePageUrl(rawUrl);
+            if (url) {
               list.push({
-                title: String(p.title || p.heading || rawUrl).trim(),
+                title: String(p.title || p.heading || url).trim(),
                 url,
               });
             }
@@ -736,40 +737,29 @@ export function HeaderFooterSettingsCard({
 
   const brandingPageOptions: PageOption[] = useMemo(() => {
     const list: PageOption[] = [
-      // Primary Academic & School Pages
-      { title: "Academics & Courses Offered", url: "/academics/courses-offered", group: "Important Pages" },
-      { title: "Mandatory Public Disclosure", url: "/mandatory-disclosure", group: "Important Pages" },
-      { title: "School Establishment & Trust", url: "/about-us/school-establishment", group: "Important Pages" },
-      { title: "CBSE Affiliation Details", url: "/about-us/affiliation", group: "Important Pages" },
-      { title: "Student Admissions", url: "/admission", group: "Important Pages" },
-      { title: "Career Opportunities", url: "/careers", group: "Important Pages" },
-      { title: "Pictures & Photo Albums", url: "/gallery/album", group: "Important Pages" },
-      { title: "Photo & Picture Gallery", url: "/gallery", group: "Important Pages" },
-      { title: "Video Gallery", url: "/gallery/videos", group: "Important Pages" },
-      { title: "Contact Us", url: "/contact-us", group: "Important Pages" },
-      { title: "CBSE Official Portal (cbse.gov.in)", url: "https://www.cbse.gov.in", group: "Important Pages" },
-
-      // In-page sections
-      { title: "Home Page (Top)", url: "/", group: "Website Sections" },
-      { title: "About Us (Section)", url: "/#about", group: "Website Sections" },
-      { title: "Academics (Section)", url: "/#academics", group: "Website Sections" },
-      { title: "Admissions (Section)", url: "/#admissions", group: "Website Sections" },
-      { title: "Infrastructure (Section)", url: "/#infrastructure", group: "Website Sections" },
-      { title: "Student Life (Section)", url: "/#student-life", group: "Website Sections" },
-      { title: "Gallery (Section)", url: "/#gallery", group: "Website Sections" },
-      { title: "Contact Us (Section)", url: "/#contact", group: "Website Sections" },
+      ...FIXED_SITE_PAGES.map((p) => ({
+        title: p.title,
+        url: p.url,
+        group: "Fixed Website Pages",
+      })),
+      { title: "CBSE Official Portal (cbse.gov.in)", url: "https://www.cbse.gov.in", group: "Fixed Website Pages" },
+      ...HOME_SECTION_PAGES.map((p) => ({
+        title: p.title,
+        url: p.url,
+        group: "Homepage Sections",
+      })),
     ];
 
     const seenUrls = new Set<string>(list.map((i) => i.url));
 
-    // Dynamic Published Pages
+    // Dynamic Published Pages (automatically from Page Management)
     publishedPages.forEach((p) => {
       if (!seenUrls.has(p.url)) {
         seenUrls.add(p.url);
         list.push({
           title: p.title,
           url: p.url,
-          group: "Published CMS Pages",
+          group: "Pages (Page Management)",
         });
       }
     });
@@ -781,8 +771,8 @@ export function HeaderFooterSettingsCard({
         if (!isPublished) return;
         const rawUrl = String(item.targetUrl || item.linkUrl || item.redirectUrl || item.href || (item.slug ? `/${item.slug}` : "")).trim();
         if (!rawUrl) return;
-        const url = rawUrl.startsWith("/") || rawUrl.startsWith("http") ? rawUrl : `/${rawUrl}`;
-        if (!seenUrls.has(url)) {
+        const url = normalizePageUrl(rawUrl);
+        if (url && !seenUrls.has(url)) {
           seenUrls.add(url);
           list.push({
             title: String(item.title || item.heading || url).trim(),

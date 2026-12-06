@@ -7,6 +7,8 @@ import { DEFAULT_HERO_IMAGE, imageUrl, processHtmlAssetUrls } from "@/lib/site-d
 import { getAssetUrl, formatHref, isExternalUrl } from "@/lib/utils";
 import { API_SSR_BASE_URL } from "@/lib/config";
 import { checkBackendHealth } from "@/lib/api-client";
+import { CareersView } from "@/components/site/CareersView";
+import { getPageSeoMetadata } from "@/lib/seo";
 
 type Content = Record<string, unknown>;
 
@@ -261,6 +263,9 @@ export async function generateMetadata({
     return { title: "Redirecting..." };
   }
   const page = await resolvePage(slug);
+  if (!page && slug.map((s) => s.toLowerCase()).join("/") === "academics/careers") {
+    return getPageSeoMetadata("careers", "/academics/careers");
+  }
   const title =
     typeof page?.title === "string"
       ? page.title
@@ -308,6 +313,10 @@ export default async function ContentPage({
   }
 
   const page = await resolvePage(slug);
+
+  if (!page && slug.map((s) => s.toLowerCase()).join("/") === "academics/careers") {
+    return <CareersView />;
+  }
 
   if (page && (page.isPublished === false || page.isPublished === "false")) {
     return (

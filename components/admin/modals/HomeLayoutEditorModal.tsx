@@ -28,6 +28,7 @@ import { CloudinaryGalleryModal } from "@/components/admin/CloudinaryGalleryModa
 import { AdmissionEnquiryForm } from "@/components/site/AdmissionEnquiryForm";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { getAssetUrl, ensureExternalUrl, formatHref, isExternalUrl, toCleanRelativeAssetPath } from "@/lib/utils";
+import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, normalizePageUrl } from "@/lib/site-pages";
 
 const DEFAULT_POPUP_IMAGE = "/assets/Settings/Home/PopUp.jpg";
 
@@ -245,23 +246,8 @@ export function HomeLayoutEditorModal({
 
   const { defaultSitePages, menuOptions, webMenuGroups, allMenuUrls } = useMemo(() => {
     const defaults = [
-      { title: "Home", url: "/" },
-      { title: "About Us (Section)", url: "/#about" },
-      { title: "About Us (Page)", url: "/about" },
-      { title: "Academics (Section)", url: "/#academics" },
-      { title: "Admissions (Page)", url: "/admission" },
-      { title: "Contact Us (Section)", url: "/#contact" },
-      { title: "Chairman's Message", url: "/about/chairman-message" },
-      { title: "Principal's Desk", url: "/about/principal-message" },
-      { title: "Gallery (Section)", url: "/#gallery" },
-      { title: "Gallery Album", url: "/gallery/album" },
-      { title: "Gallery Videos", url: "/gallery/videos" },
-      { title: "Enquiry (Section)", url: "/#enquiry" },
-      { title: "Mandatory Disclosure", url: "/mandatory-disclosure" },
-      { title: "Parent Portal", url: "/connectivity/parent-teacher-meeting" },
-      { title: "Notice & News", url: "/news" },
-      { title: "Press Release", url: "/press-release" },
-      { title: "Brochures", url: "/brochures" },
+      ...FIXED_SITE_PAGES.map((p) => ({ title: p.title, url: p.url })),
+      ...HOME_SECTION_PAGES.map((p) => ({ title: p.title, url: p.url })),
     ];
 
     const rawMenu = (dbMenuItems && dbMenuItems.length > 0 ? dbMenuItems : []) as RecordItem[];
@@ -326,7 +312,7 @@ export function HomeLayoutEditorModal({
         if (!isPublished) return;
         const rawUrl = String(p.targetUrl || (p.slug ? `/pages/${p.slug}` : "")).trim();
         if (!rawUrl) return;
-        const url = formatHref(rawUrl);
+        const url = normalizePageUrl(rawUrl);
         const title = String(p.title || p.heading || "Page").trim();
         const fullPath = `Page: ${title}`;
         secPageList.push({ title, url, fullPath });
