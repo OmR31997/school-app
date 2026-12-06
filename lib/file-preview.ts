@@ -89,6 +89,21 @@ export function isImageFile(url?: string | null, title?: string | null): boolean
   );
 }
 
+export function isVideoFile(url?: string | null, title?: string | null): boolean {
+  if (!url && !title) return false;
+  if (isImageFile(url, title)) return false;
+  const lowercaseUrl = (url && typeof url === "string" ? url : "").toLowerCase();
+  const clean = lowercaseUrl.split("?")[0].split("#")[0];
+  const cleanTitle = (title && typeof title === "string" ? title : "").toLowerCase().trim();
+
+  return (
+    /\.(mp4|webm|mov|avi|mkv|m4v|wmv|flv|3gp|ogv)$/i.test(clean) ||
+    /\.(mp4|webm|mov|avi|mkv|m4v|wmv|flv|3gp|ogv)$/i.test(cleanTitle) ||
+    lowercaseUrl.includes("/video/upload/") ||
+    lowercaseUrl.includes("resource_type=video")
+  );
+}
+
 export function isRawDocumentFile(url?: string | null, title?: string | null): boolean {
   if (!url && !title) return false;
   const lowercaseUrl = (url && typeof url === "string" ? url : "").toLowerCase();
