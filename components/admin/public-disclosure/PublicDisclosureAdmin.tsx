@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { FileViewerModal } from "@/components/ui/FileViewerModal";
 import { CloudinaryGalleryModal } from "@/components/admin/CloudinaryGalleryModal";
-import { toCleanRelativeAssetPath } from "@/lib/utils";
+import { getAssetUrl, toCleanRelativeAssetPath } from "@/lib/utils";
 import {
   serializeItemsSrNo,
   getNextSerial,
@@ -802,7 +802,7 @@ export function PublicDisclosureAdmin({ apiUrl, token }: PublicDisclosureAdminPr
                                   <div className="flex items-center gap-2">
                                     <button
                                       onClick={() => {
-                                        setPreviewUrl(row.view!.url);
+                                        setPreviewUrl(getAssetUrl(row.view!.url) || row.view!.url);
                                         setPreviewTitle(row.title);
                                       }}
                                       className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50/70 hover:bg-blue-100 px-2.5 py-1 text-[11px] font-bold text-[#1a5d9c] transition-colors"
@@ -1075,7 +1075,7 @@ export function PublicDisclosureAdmin({ apiUrl, token }: PublicDisclosureAdminPr
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setPreviewUrl(rowDocUrl);
+                                  setPreviewUrl(getAssetUrl(rowDocUrl) || rowDocUrl);
                                   setPreviewTitle(rowTitle || "Document Preview");
                                 }}
                                 className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#1a5d9c] border border-blue-200 hover:bg-blue-50 cursor-pointer shadow-2xs transition-colors"

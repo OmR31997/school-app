@@ -23,36 +23,33 @@ export async function GET(request: NextRequest) {
   candidatesSet.add(targetUrl);
 
   if (targetUrl.includes("res.cloudinary.com")) {
-    const rawToImage = targetUrl.includes("/raw/upload/")
-      ? targetUrl.replace("/raw/upload/", "/image/upload/")
-      : targetUrl.replace("/image/upload/", "/raw/upload/");
-    candidatesSet.add(rawToImage);
+    const addRawAndImageVariants = (u: string) => {
+      candidatesSet.add(u);
+      if (u.includes("/raw/upload/")) {
+        candidatesSet.add(u.replace("/raw/upload/", "/image/upload/"));
+      } else if (u.includes("/image/upload/")) {
+        candidatesSet.add(u.replace("/image/upload/", "/raw/upload/"));
+      }
+    };
 
-    // Support migration from old niefrrkx cloud to active dnw7mgysa cloud
-    if (targetUrl.includes("niefrrkx")) {
-      const dnwVariant = targetUrl.replace(/niefrrkx/g, "dnw7mgysa");
-      candidatesSet.add(dnwVariant);
-      candidatesSet.add(
-        dnwVariant.includes("/raw/upload/")
-          ? dnwVariant.replace("/raw/upload/", "/image/upload/")
-          : dnwVariant.replace("/image/upload/", "/raw/upload/")
-      );
+    const strippedTransforms = targetUrl.replace(
+      /(\/(?:image|raw|video)\/upload\/)(?:(?:[a-z]{1,4}_[a-zA-Z0-9_.-]+(?:,[a-z]{1,4}_[a-zA-Z0-9_.-]+)*)\/)+/gi,
+      "$1"
+    );
+
+    addRawAndImageVariants(targetUrl);
+    if (strippedTransforms !== targetUrl) {
+      addRawAndImageVariants(strippedTransforms);
     }
 
     // Handle double-extension or missing extension variants
     if (targetUrl.includes(".pdf.pdf")) {
-      const single = targetUrl.replace(/\.pdf\.pdf/g, ".pdf");
-      candidatesSet.add(single);
-      candidatesSet.add(single.includes("/raw/upload/") ? single.replace("/raw/upload/", "/image/upload/") : single.replace("/image/upload/", "/raw/upload/"));
-      if (single.includes("niefrrkx")) {
-        const dnwSingle = single.replace(/niefrrkx/g, "dnw7mgysa");
-        candidatesSet.add(dnwSingle);
-        candidatesSet.add(dnwSingle.includes("/raw/upload/") ? dnwSingle.replace("/raw/upload/", "/image/upload/") : dnwSingle.replace("/image/upload/", "/raw/upload/"));
+      addRawAndImageVariants(targetUrl.replace(/\.pdf\.pdf/g, ".pdf"));
+      if (strippedTransforms !== targetUrl) {
+        addRawAndImageVariants(strippedTransforms.replace(/\.pdf\.pdf/g, ".pdf"));
       }
     } else if (/\.pdf($|\?|#)/i.test(targetUrl)) {
-      const double = targetUrl.replace(/\.pdf(?=($|\?|#))/i, ".pdf.pdf");
-      candidatesSet.add(double);
-      candidatesSet.add(double.includes("/raw/upload/") ? double.replace("/raw/upload/", "/image/upload/") : double.replace("/image/upload/", "/raw/upload/"));
+      addRawAndImageVariants(targetUrl.replace(/\.pdf(?=($|\?|#))/i, ".pdf.pdf"));
     }
 
     const cleanTarget = targetUrl.split("?")[0].split("#")[0];

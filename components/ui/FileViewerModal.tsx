@@ -19,7 +19,6 @@ import {
   BookOpen,
   LoaderCircle,
   AlertCircle,
-  Download,
   Printer
 } from "lucide-react";
 import {
@@ -477,17 +476,6 @@ export function FileViewerModal({
                   {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
                   <span className="hidden md:inline">{copied ? "Copied!" : "Copy Link"}</span>
                 </button>
-
-                {/* Download Action */}
-                <a
-                  href={url ?? ""}
-                  download
-                  className="flex items-center gap-1.5 rounded-xl border border-emerald-600/40 bg-emerald-600/20 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-600/30 transition cursor-pointer"
-                  title="Download File"
-                >
-                  <Download size={14} />
-                  <span className="hidden md:inline">Download</span>
-                </a>
 
                 <a
                   href={openUrl}
