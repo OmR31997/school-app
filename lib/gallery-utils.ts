@@ -52,6 +52,22 @@ export function isPressReleaseEventType(rawType: unknown): boolean {
   return PRESS_RELEASE_ALIASES.has(normalized);
 }
 
+export function formatAdminGalleryEventTypeOption(opt: string): string {
+  const trimmed = String(opt || "").trim();
+  if (!trimmed) return trimmed;
+  const lower = trimmed.toLowerCase();
+  if (lower === "album" || lower === "albums") {
+    return `${trimmed} (All Public Albums)`;
+  }
+  if (isPressReleaseEventType(trimmed)) {
+    return `${trimmed} (Public)`;
+  }
+  if (ALLOWED_ALBUM_EVENT_TYPES.has(lower)) {
+    return `${trimmed} (Public · Album)`;
+  }
+  return trimmed;
+}
+
 export function isStrictlyPublished(
   item: Record<string, unknown>,
   requireBooleanTrue = true,

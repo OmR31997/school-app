@@ -44,6 +44,7 @@ import { SmartFileThumbnail } from "@/components/ui/SmartFileThumbnail";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { toCleanRelativeAssetPath, formatHref } from "@/lib/utils";
 import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, mapPublishedPagesToOptions, normalizePageUrl } from "@/lib/site-pages";
+import { formatAdminGalleryEventTypeOption } from "@/lib/gallery-utils";
 import { useToast } from "@/contexts/toast-context";
 
 function PublishedStatusControl({
@@ -2043,7 +2044,9 @@ export function ResourceView({
                   >
                     {filter.options.map((opt) => (
                       <option key={opt} value={opt}>
-                        {opt}
+                        {isMediaResource && filter.key === "eventType"
+                          ? formatAdminGalleryEventTypeOption(opt)
+                          : opt}
                       </option>
                     ))}
                   </select>

@@ -30,6 +30,7 @@ import { SmartFileThumbnail } from "@/components/ui/SmartFileThumbnail";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { toCleanRelativeAssetPath, getAssetUrl, formatHref, formatPhoneNumber, handlePhoneKeyDown, isPhoneField } from "@/lib/utils";
 import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, mapPublishedPagesToOptions } from "@/lib/site-pages";
+import { formatAdminGalleryEventTypeOption } from "@/lib/gallery-utils";
 import { HomeLayoutEditorModal } from "./HomeLayoutEditorModal";
 import { Resource, RecordItem } from "../types/admin.types";
 import { API_URL, resources } from "../config/admin.config";
@@ -1126,7 +1127,9 @@ export function RecordDialog({
                           </option>
                           {optionsList.map((opt) => (
                             <option key={opt} value={opt} className="text-slate-800 py-1 font-medium">
-                              {opt}
+                              {isGalleryResource && field === "eventType"
+                                ? formatAdminGalleryEventTypeOption(opt)
+                                : opt}
                             </option>
                           ))}
                         </select>
