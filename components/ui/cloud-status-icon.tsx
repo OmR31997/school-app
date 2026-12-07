@@ -30,11 +30,13 @@ export function CloudStatusIcon({
       const result = await checkBackendHealth(undefined, 3000, isManual);
       if (result.online) {
         setStatus("online");
-        if (result.data?.viewCount !== undefined) {
-          setVisitorCount(result.data.viewCount);
+        const count = result.data?.visitCount ?? result.data?.viewCount;
+        if (typeof count === "number") {
+          setVisitorCount(count);
         }
-        if (result.source) {
-          setActiveSource(result.source);
+        const resolvedSource = result.data?.source || result.source;
+        if (resolvedSource) {
+          setActiveSource(String(resolvedSource));
         }
       } else {
         setStatus("offline");
@@ -52,11 +54,13 @@ export function CloudStatusIcon({
       if (!isMounted) return;
       if (result.online) {
         setStatus("online");
-        if (result.data?.viewCount !== undefined) {
-          setVisitorCount(result.data.viewCount);
+        const count = result.data?.visitCount ?? result.data?.viewCount;
+        if (typeof count === "number") {
+          setVisitorCount(count);
         }
-        if (result.source) {
-          setActiveSource(result.source);
+        const resolvedSource = result.data?.source || result.source;
+        if (resolvedSource) {
+          setActiveSource(String(resolvedSource));
         }
       } else {
         setStatus("offline");
