@@ -3558,8 +3558,8 @@ export function HomeLayoutEditorModal({
 
                       {/* Live Video Preview */}
                       {videoUrlVal && (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
+                        <div className="space-y-2 max-w-xl">
+                          <div className="flex items-center justify-between gap-2">
                             <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                               Live Automated Video Preview
                             </label>
@@ -3567,7 +3567,10 @@ export function HomeLayoutEditorModal({
                               {videoUrlVal.includes("cloudinary.com") ? "Hosted on Cloudinary" : "Active Video Asset"}
                             </span>
                           </div>
-                          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 aspect-video max-h-72 flex items-center justify-center shadow-md">
+                          <div
+                            className="relative w-full aspect-video overflow-hidden rounded-2xl bg-slate-900 shadow-md isolate"
+                            style={{ transform: "translateZ(0)", WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
+                          >
                             <video
                               key={videoUrlVal}
                               controls
@@ -3575,7 +3578,7 @@ export function HomeLayoutEditorModal({
                               muted
                               loop
                               playsInline
-                              className="h-full w-full object-contain"
+                              className="block h-full w-full object-cover rounded-[inherit]"
                             >
                               <source src={videoUrlVal} type="video/mp4" />
                               Your browser does not support the video tag.
