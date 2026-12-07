@@ -279,6 +279,7 @@ export function RecordDialog({
         if (profileEntityEventType && isImageFileUpload) {
           formData.append("eventType", profileEntityEventType);
           formData.append("folder", isDocOrResumeField ? "Documents" : profileEntityEventType);
+          formData.append("isPublished", "false");
           if (profileEntityName) {
             formData.append("eventName", profileEntityName);
           }
