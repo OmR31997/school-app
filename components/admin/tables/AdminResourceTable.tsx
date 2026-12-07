@@ -43,7 +43,13 @@ import { HomePreviewModal } from "../modals/HomePreviewModal";
 import { SmartFileThumbnail } from "@/components/ui/SmartFileThumbnail";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { toCleanRelativeAssetPath, formatHref } from "@/lib/utils";
-import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, mapPublishedPagesToOptions, normalizePageUrl } from "@/lib/site-pages";
+import {
+  FIXED_SITE_PAGES,
+  HOME_SECTION_PAGES,
+  buildMenuInheritancePath,
+  mapPublishedPagesToOptions,
+  normalizePageUrl,
+} from "@/lib/site-pages";
 import { formatAdminGalleryEventTypeOption } from "@/lib/gallery-utils";
 import { useToast } from "@/contexts/toast-context";
 
@@ -225,6 +231,9 @@ export function MenuHierarchyFlow({
                 <span className="rounded-full bg-blue-500/30 border border-blue-300/40 px-2.5 py-0.5 text-[10px] font-bold text-blue-200">
                   Level 1 (Root)
                 </span>
+                <span className="rounded-md bg-white/10 px-2 py-0.5 font-mono text-[10px] text-blue-100 truncate max-w-[220px]">
+                  {String(root.targetUrl || buildMenuInheritancePath({ title: root.title, slug: root.slug, parentId: root.parentId, allMenuItems: items }))}
+                </span>
                 {root.children.length > 0 ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 text-[10px] font-bold">
                     <GitBranch size={11} /> {root.children.length} sub-items attached
@@ -291,6 +300,9 @@ export function MenuHierarchyFlow({
                         <span className="rounded-full bg-blue-100 text-[#1a5d9c] px-2 py-0.5 text-[10px] font-bold">
                           Level 2 (Sub-item)
                         </span>
+                        <span className="rounded-md bg-white border border-blue-200/80 px-2 py-0.5 font-mono text-[10px] text-slate-600 truncate max-w-[240px]">
+                          {String(sub.targetUrl || buildMenuInheritancePath({ title: sub.title, slug: sub.slug, parentId: sub.parentId, allMenuItems: items }))}
+                        </span>
                         {sub.children.length > 0 && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 text-[10px] font-bold">
                             <GitBranch size={11} /> {sub.children.length} sub-items
@@ -354,6 +366,9 @@ export function MenuHierarchyFlow({
                                 <span className="font-semibold text-xs text-slate-800 truncate">{String(subSub.title || "Untitled")}</span>
                                 <span className="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[9px] font-bold">
                                   Level 3 (Sub-item)
+                                </span>
+                                <span className="rounded-md bg-white border border-emerald-200/80 px-2 py-0.5 font-mono text-[10px] text-slate-600 truncate max-w-[240px]">
+                                  {String(subSub.targetUrl || buildMenuInheritancePath({ title: subSub.title, slug: subSub.slug, parentId: subSub.parentId, allMenuItems: items }))}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">

@@ -29,7 +29,15 @@ import { isPdfFile, isWordFile, isExcelFile, getCloudinaryInlineViewerUrl } from
 import { SmartFileThumbnail } from "@/components/ui/SmartFileThumbnail";
 import { FileUploadProgressLoader, FileUploadStatus } from "@/components/ui/FileUploadProgressLoader";
 import { toCleanRelativeAssetPath, getAssetUrl, formatHref, formatPhoneNumber, handlePhoneKeyDown, isPhoneField } from "@/lib/utils";
-import { FIXED_SITE_PAGES, HOME_SECTION_PAGES, mapPublishedPagesToOptions } from "@/lib/site-pages";
+import {
+  FIXED_SITE_PAGES,
+  HOME_SECTION_PAGES,
+  buildMenuInheritancePath,
+  getMenuAncestorSlugs,
+  mapPublishedPagesForMenu,
+  mapPublishedPagesToOptions,
+  slugifyMenuSegment,
+} from "@/lib/site-pages";
 import { formatAdminGalleryEventTypeOption } from "@/lib/gallery-utils";
 import { HomeLayoutEditorModal } from "./HomeLayoutEditorModal";
 import { Resource, RecordItem } from "../types/admin.types";
@@ -132,6 +140,8 @@ export function RecordDialog({
   const [publishedPagesState, setPublishedPagesState] = useState<RecordItem[]>([]);
   const [hasFetchedPublishedPages, setHasFetchedPublishedPages] = useState(false);
   const [customUrlFields, setCustomUrlFields] = useState<Record<string, boolean>>({});
+  const [defaultUrlFields, setDefaultUrlFields] = useState<Record<string, boolean>>({});
+  const [linkedDefaultPageSlugs, setLinkedDefaultPageSlugs] = useState<Record<string, string>>({});
 
   React.useEffect(() => {
     let isMounted = true;
@@ -469,6 +479,21 @@ export function RecordDialog({
     }
     if (resource.key === "menu-items") {
       payload.category = record?.category || "Header";
+      const titleChanged =
+        !record ||
+        String(payload.title || "").trim() !== String(record.title || "").trim();
+      const effectiveSlug =
+        String(payload.slug || (!titleChanged ? record?.slug : "") || "").trim() ||
+        slugifyMenuSegment(payload.title) ||
+        `menu-${Date.now()}`;
+      if (!String(payload.targetUrl || "").trim() || defaultUrlFields.targetUrl) {
+        payload.targetUrl = buildMenuInheritancePath({
+          title: payload.title,
+          slug: effectiveSlug,
+          parentId: payload.parentId,
+          allMenuItems,
+        });
+      }
     }
     if (!payload.redirectUrl && payload.attachmentUrl) {
       payload.redirectUrl = String(payload.attachmentUrl);
@@ -838,7 +863,74 @@ export function RecordDialog({
                       return (
                         <select
                           value={selectValue}
-                          onChange={(event) => setValue("parentId", event.target.value || null)}
+                          onChange={(event) => {
+                            const nextParentId = event.target.value || null;
+                            if (resource.key === "menu-items") {
+                              const titleChanged =
+                                !record ||
+                                String(values.title || "").trim() !== String(record.title || "").trim();
+                              const effectiveSlug =
+                                String(values.slug || (!titleChanged ? record?.slug : "") || "").trim() ||
+                                slugifyMenuSegment(values.title);
+                              const prevInherited = buildMenuInheritancePath({
+                                title: values.title,
+                                slug: effectiveSlug,
+                                parentId: values.parentId,
+                                allMenuItems,
+                              });
+                              const nextInherited = buildMenuInheritancePath({
+                                title: values.title,
+                                slug: effectiveSlug,
+                                parentId: nextParentId,
+                                allMenuItems,
+                              });
+                              const currUrl = String(values.targetUrl ?? "").trim();
+
+                              // Check if targetUrl is linked to a default-URL Page Management record
+                              let linkedPageSlug = linkedDefaultPageSlugs.targetUrl || "";
+                              if (!linkedPageSlug && currUrl) {
+                                const prevMenuPages = mapPublishedPagesForMenu(effectiveSectionPages, {
+                                  parentId: values.parentId,
+                                  allMenuItems,
+                                });
+                                const matchedLinked = prevMenuPages.find(
+                                  (p) =>
+                                    p.isDefaultPage &&
+                                    (p.url === currUrl || currUrl === `/pages/${p.pageSlug}`),
+                                );
+                                if (matchedLinked) {
+                                  linkedPageSlug = matchedLinked.pageSlug;
+                                }
+                              }
+
+                              setValue("parentId", nextParentId);
+                              if (!customUrlFields.targetUrl) {
+                                if (linkedPageSlug) {
+                                  const nextHasParent =
+                                    getMenuAncestorSlugs(nextParentId, allMenuItems).length > 0;
+                                  const nextPageUrl = nextHasParent
+                                    ? buildMenuInheritancePath({
+                                        parentId: nextParentId,
+                                        allMenuItems,
+                                        leafSlug: linkedPageSlug,
+                                      })
+                                    : `/pages/${linkedPageSlug}`;
+                                  setValue("targetUrl", nextPageUrl);
+                                } else if (
+                                  defaultUrlFields.targetUrl ||
+                                  !currUrl ||
+                                  currUrl === prevInherited ||
+                                  (effectiveSlug &&
+                                    (currUrl === `/${effectiveSlug}` ||
+                                      currUrl === `/pages/${effectiveSlug}`))
+                                ) {
+                                  setValue("targetUrl", nextInherited);
+                                }
+                              }
+                            } else {
+                              setValue("parentId", nextParentId);
+                            }
+                          }}
                           className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-semibold text-slate-800 outline-none transition hover:border-slate-300 focus:border-[#1a5d9c] focus:ring-2 focus:ring-blue-100 shadow-2xs cursor-pointer"
                         >
                           <option value="">-- None (Root Level 1 Item) --</option>
@@ -872,33 +964,134 @@ export function RecordDialog({
                   </div>
                 ) : field === "targetUrl" || field === "redirectUrl" || field === "linkUrl" ? (
                   (() => {
+                    const isMenuTarget = resource.key === "menu-items" && field === "targetUrl";
+                    const isPageTarget = resource.key === "pages" && field === "targetUrl";
+                    const titleChanged =
+                      !record ||
+                      String(values.title || "").trim() !== String(record.title || "").trim();
+                    const effectiveRecordSlug =
+                      String(values.slug || (!titleChanged ? record?.slug : "") || "").trim() ||
+                      slugifyMenuSegment(values.title);
+
                     const fixedPages = FIXED_SITE_PAGES;
                     const sectionPages = HOME_SECTION_PAGES;
                     const reservedUrls = new Set<string>([
                       ...fixedPages.map((p) => p.url),
                       ...sectionPages.map((p) => p.url),
                     ]);
-                    const dynamicPages = mapPublishedPagesToOptions(effectiveSectionPages, reservedUrls);
-                    const allPages = [...fixedPages, ...dynamicPages, ...sectionPages];
 
+                    const pagesSource = isPageTarget && record
+                      ? effectiveSectionPages.filter((p) => itemId(p) !== itemId(record))
+                      : effectiveSectionPages;
+
+                    const menuDynamicPages = isMenuTarget
+                      ? mapPublishedPagesForMenu(pagesSource, {
+                          parentId: values.parentId,
+                          allMenuItems,
+                          excludeUrls: reservedUrls,
+                        })
+                      : [];
+
+                    const dynamicPages = isMenuTarget
+                      ? menuDynamicPages
+                      : mapPublishedPagesToOptions(pagesSource, reservedUrls);
+
+                    const allPages = [...fixedPages, ...dynamicPages, ...sectionPages];
                     const currentVal = String(values[field] || "").trim();
+
+                    const inheritedMenuUrl = isMenuTarget
+                      ? buildMenuInheritancePath({
+                          title: values.title,
+                          slug: effectiveRecordSlug,
+                          parentId: values.parentId,
+                          allMenuItems,
+                        })
+                      : "";
+                    const defaultPageUrl = isPageTarget
+                      ? effectiveRecordSlug
+                        ? `/pages/${effectiveRecordSlug}`
+                        : "/pages/<slug>"
+                      : "";
+
                     const matchedPage = allPages.find((p) => p.url === currentVal);
+
+                    const isDefaultMode =
+                      !customUrlFields[field] &&
+                      (isMenuTarget
+                        ? defaultUrlFields[field] === true ||
+                          !currentVal ||
+                          (defaultUrlFields[field] !== false &&
+                            (currentVal === inheritedMenuUrl ||
+                              (Boolean(effectiveRecordSlug) &&
+                                currentVal === `/${effectiveRecordSlug}`)))
+                        : isPageTarget
+                        ? defaultUrlFields[field] === true ||
+                          !currentVal ||
+                          (Boolean(effectiveRecordSlug) &&
+                            currentVal === `/pages/${effectiveRecordSlug}`)
+                        : false);
+
                     const isCustomMode =
                       customUrlFields[field] !== undefined
                         ? customUrlFields[field]
-                        : !matchedPage;
+                        : !isDefaultMode && !matchedPage;
+
+                    const selectValue = isCustomMode
+                      ? "__custom__"
+                      : isDefaultMode
+                      ? "__default__"
+                      : matchedPage
+                      ? matchedPage.url
+                      : "__custom__";
+
+                    const displayInputValue = isDefaultMode
+                      ? isMenuTarget
+                        ? inheritedMenuUrl
+                        : defaultPageUrl
+                      : String(values[field] ?? "");
 
                     return (
                       <div className="space-y-2">
                         <div className="relative">
                           <select
-                            value={!isCustomMode && matchedPage ? matchedPage.url : "__custom__"}
+                            value={selectValue}
                             onChange={(e) => {
                               const val = e.target.value;
-                              if (val === "__custom__") {
+                              if (val === "__default__") {
+                                setCustomUrlFields((prev) => ({ ...prev, [field]: false }));
+                                setDefaultUrlFields((prev) => ({ ...prev, [field]: true }));
+                                setLinkedDefaultPageSlugs((prev) => {
+                                  const next = { ...prev };
+                                  delete next[field];
+                                  return next;
+                                });
+                                setValue(field, isMenuTarget ? inheritedMenuUrl : "");
+                              } else if (val === "__custom__") {
                                 setCustomUrlFields((prev) => ({ ...prev, [field]: true }));
+                                setDefaultUrlFields((prev) => ({ ...prev, [field]: false }));
+                                setLinkedDefaultPageSlugs((prev) => {
+                                  const next = { ...prev };
+                                  delete next[field];
+                                  return next;
+                                });
                               } else {
                                 setCustomUrlFields((prev) => ({ ...prev, [field]: false }));
+                                setDefaultUrlFields((prev) => ({ ...prev, [field]: false }));
+                                if (isMenuTarget) {
+                                  const matchedDyn = menuDynamicPages.find((p) => p.url === val);
+                                  if (matchedDyn?.isDefaultPage && matchedDyn.pageSlug) {
+                                    setLinkedDefaultPageSlugs((prev) => ({
+                                      ...prev,
+                                      [field]: matchedDyn.pageSlug,
+                                    }));
+                                  } else {
+                                    setLinkedDefaultPageSlugs((prev) => {
+                                      const next = { ...prev };
+                                      delete next[field];
+                                      return next;
+                                    });
+                                  }
+                                }
                                 setValue(field, val);
                                 const matched = allPages.find((p) => p.url === val);
                                 if (matched && (!values.title || values.title === "")) {
@@ -908,6 +1101,16 @@ export function RecordDialog({
                             }}
                             className="w-full appearance-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-9 text-sm font-semibold text-slate-800 outline-none transition hover:border-slate-300 focus:border-[#1a5d9c] focus:ring-2 focus:ring-blue-100 shadow-2xs cursor-pointer"
                           >
+                            {isMenuTarget && (
+                              <option value="__default__">
+                                Default — Follow Inheritance Path ({inheritedMenuUrl || "/..."})
+                              </option>
+                            )}
+                            {isPageTarget && (
+                              <option value="__default__">
+                                Default Page URL ({defaultPageUrl})
+                              </option>
+                            )}
                             <option value="__custom__">Custom URL / External Link (Type below)...</option>
 
                             <optgroup label="Fixed Website Pages">
@@ -943,16 +1146,30 @@ export function RecordDialog({
                           type="text"
                           required={required && isCustomMode}
                           disabled={!isCustomMode}
-                          placeholder="e.g. /pages/about-us or https://external-link.com"
-                          value={String(values[field] ?? "")}
+                          placeholder={
+                            isMenuTarget
+                              ? "e.g. /about/chairman-message or https://external-link.com"
+                              : "e.g. /pages/about-us or https://external-link.com"
+                          }
+                          value={displayInputValue}
                           onChange={(event) => {
                             setCustomUrlFields((prev) => ({ ...prev, [field]: true }));
+                            setDefaultUrlFields((prev) => ({ ...prev, [field]: false }));
+                            setLinkedDefaultPageSlugs((prev) => {
+                              const next = { ...prev };
+                              delete next[field];
+                              return next;
+                            });
                             setValue(field, event.target.value);
                           }}
-                          className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#1a5d9c] focus:ring-2 focus:ring-blue-100 shadow-2xs disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed"
+                          className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-[#1a5d9c] focus:ring-2 focus:ring-blue-100 shadow-2xs disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                         />
                         <p className="text-[11px] text-slate-400">
-                          Pick a fixed page or Page Management record from the dropdown list, or select Custom URL to type an internal/external URL above.
+                          {isMenuTarget
+                            ? `Default mode follows the menu link inheritance path (${inheritedMenuUrl || "/..."}). Pick a page or select Custom URL to override.`
+                            : isPageTarget
+                            ? `Default mode uses ${defaultPageUrl}. Select a destination or Custom URL to redirect elsewhere.`
+                            : "Pick a fixed page or Page Management record from the dropdown list, or select Custom URL to type an internal/external URL above."}
                         </p>
                       </div>
                     );

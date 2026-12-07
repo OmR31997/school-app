@@ -224,13 +224,13 @@ export function getPreviewUrl(item: RecordItem): string | null {
   if (item.key === "site_datasource") {
     return "/";
   }
+  if (typeof item.targetUrl === "string" && item.targetUrl.trim()) {
+    return item.targetUrl.trim();
+  }
   if (typeof item.slug === "string" && item.slug.trim()) {
     const s = item.slug.trim();
     if (s === "home" || s === "/") return "/";
     return s.startsWith("/") ? s : `/${s}`;
-  }
-  if (typeof item.targetUrl === "string" && item.targetUrl.trim()) {
-    return item.targetUrl.trim();
   }
   if (typeof item.path === "string" && item.path.trim()) {
     const p = item.path.trim();

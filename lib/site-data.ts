@@ -1,6 +1,7 @@
 import { checkBackendHealth, getOptionalApi, unwrapCollection, unwrapSetting, type ApiRecord, type PaginatedData } from "@/lib/api-client";
 import { formatHref, getAssetUrl } from "@/lib/utils";
 import { DEFAULT_ASSETS } from "@/lib/config";
+import { buildMenuInheritancePath } from "@/lib/site-pages";
 import {
   staticSchoolSettings,
   staticMenuItems,
@@ -126,11 +127,15 @@ export function buildMenuHierarchy(flatItems: any[]): ApiMenuItem[] {
   const idToNodeMap = new Map<string, ApiMenuItem>();
 
   validItems.forEach((item) => {
+    const explicitUrl = String(item.targetUrl || item.linkUrl || item.redirectUrl || "").trim();
     const targetUrl =
-      item.targetUrl ||
-      item.linkUrl ||
-      item.redirectUrl ||
-      (item.slug ? `/${item.slug}` : "/");
+      explicitUrl ||
+      buildMenuInheritancePath({
+        title: item.title || item.heading,
+        slug: item.slug,
+        parentId: item.parentId,
+        allMenuItems: validItems,
+      });
 
     const node: ApiMenuItem = {
       _id: String(item._id || item.menuId || item.id),

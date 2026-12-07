@@ -143,7 +143,7 @@ export const resources: Resource[] = [
     label: "Website menu",
     description: "Navigation structure (up to 3 levels)",
     icon: Menu,
-    fields: ["title", "level", "parentId", "category", "isPublished", "order", "createdAt", "updatedAt"],
+    fields: ["title", "level", "parentId", "targetUrl", "category", "isPublished", "order", "createdAt", "updatedAt"],
     inputs: { title: "text", parentId: "select", targetUrl: "text", order: "number" },
     options: { category: ["Header", "Footer", "Quick Links", "Sidebar"] },
   },

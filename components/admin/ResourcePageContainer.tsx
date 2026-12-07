@@ -28,6 +28,7 @@ import {
   flattenMenuItems,
   isSuperAdminRole,
 } from "./utils/admin.helpers";
+import { buildMenuInheritancePath, slugifyMenuSegment } from "@/lib/site-pages";
 
 export interface ResourcePageContainerProps {
   resourceKey: ResourceKey;
@@ -194,11 +195,21 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
 
         if (resourceKey === "menu-items") {
           const title = String(payload.title || "").trim();
+          const titleChanged =
+            !editing || title !== String(editing.title || "").trim();
           const slug =
-            String(payload.slug || "").trim() ||
-            title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") ||
+            String(payload.slug || (!titleChanged ? editing?.slug : "") || "").trim() ||
+            slugifyMenuSegment(title) ||
             `menu-${Date.now()}`;
           payload.slug = slug;
+          if (!String(payload.targetUrl || "").trim()) {
+            payload.targetUrl = buildMenuInheritancePath({
+              title,
+              slug,
+              parentId: payload.parentId,
+              allMenuItems,
+            });
+          }
           if (editing?.menuId) {
             payload.menuId = String(editing.menuId);
           } else {
@@ -212,9 +223,11 @@ export function ResourcePageContainer({ resourceKey }: ResourcePageContainerProp
 
         if (resourceKey === "pages") {
           const title = String(payload.title || "").trim();
+          const titleChanged =
+            !editing || title !== String(editing.title || "").trim();
           const slug =
-            String(payload.slug || "").trim() ||
-            title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") ||
+            String(payload.slug || (!titleChanged ? editing?.slug : "") || "").trim() ||
+            slugifyMenuSegment(title) ||
             `page-${Date.now()}`;
           payload.slug = slug;
           if (!payload.targetUrl || String(payload.targetUrl).trim() === "") {
