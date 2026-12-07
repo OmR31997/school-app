@@ -10,12 +10,16 @@ import {
   FileText,
   ChevronRight,
   Plus,
+  RefreshCw,
+  Globe,
+  Eye,
+  ArrowUpRight,
 } from "lucide-react";
 import { RecordItem, ResourceKey } from "../types/admin.types";
 import { itemId, asItems, asPaginatedPayload } from "../utils/admin.helpers";
 import { API_URL } from "../config/admin.config";
 import { useAuth } from "@/contexts/auth-context";
-import { RefreshCw } from "lucide-react";
+import { getClientSource } from "@/lib/api/health";
 
 export function CloudinaryStorageCard({
   onNavigate,
@@ -390,6 +394,182 @@ export function DashboardOverview({
           </div>
         </section>
       </div>
+
+      {/* Website Visitors Tracker (Bottom Section) */}
+      <WebsiteVisitorsCard />
     </div>
+  );
+}
+
+interface VisitorSourceStat {
+  source: string;
+  visitCount: number;
+  updatedAt: string | null;
+}
+
+function formatVisitorTimestamp(iso: string | null): string {
+  if (!iso) return "No visits recorded yet";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Recently updated";
+  return `Last hit ${new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date)}`;
+}
+
+function WebsiteVisitorsCard() {
+  const { token } = useAuth();
+  const activeClientSource = getClientSource();
+  const [visitorStat, setVisitorStat] = useState<VisitorSourceStat | null>(() =>
+    activeClientSource
+      ? {
+          source: activeClientSource,
+          visitCount: 0,
+          updatedAt: null,
+        }
+      : null,
+  );
+  const [loading, setLoading] = useState(Boolean(activeClientSource));
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchVisitors = useCallback(
+    async (isRefresh = false) => {
+      if (!activeClientSource) {
+        setVisitorStat(null);
+        setLoading(false);
+        return;
+      }
+
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
+
+      try {
+        const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+        const res = await http.get(
+          `${API_URL}/visitors?source=${encodeURIComponent(activeClientSource)}`,
+          { headers },
+        );
+        const payload = res.data?.data ?? res.data;
+        const matched = Array.isArray(payload?.sources)
+          ? payload.sources.find((item: any) => item?.source === activeClientSource)
+          : null;
+
+        setVisitorStat({
+          source: activeClientSource,
+          visitCount: Number(matched?.visitCount ?? payload?.totalVisits ?? 0),
+          updatedAt: matched?.updatedAt ? String(matched.updatedAt) : null,
+        });
+      } catch (err: any) {
+        setError(err?.message || "Failed to load visitor count");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [activeClientSource, token],
+  );
+
+  useEffect(() => {
+    void fetchVisitors();
+  }, [fetchVisitors]);
+
+  if (!activeClientSource) {
+    return null;
+  }
+
+  const hostname = activeClientSource.replace(/^https?:\/\//i, "");
+  const visitCount = visitorStat?.visitCount ?? 0;
+
+  return (
+    <section className="relative overflow-hidden rounded-2xl border border-[#d7e4ef] bg-white p-5 sm:p-6 shadow-xs transition hover:border-[#9ec4e2] hover:shadow-md">
+      <div className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-sky-100/60 blur-2xl" />
+      <div className="pointer-events-none absolute -bottom-16 left-1/3 h-36 w-36 rounded-full bg-amber-50/70 blur-2xl" />
+
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4 min-w-0">
+          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#edf5fc] to-sky-100 text-[#1a5d9c] border border-[#d7e4ef] shadow-2xs">
+            <Globe size={22} />
+          </div>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live Visitor Analytics
+              </span>
+              <span className="rounded-full border border-[#cde0f3] bg-[#edf5fc] px-2.5 py-0.5 text-[10px] font-bold text-[#1a5d9c]">
+                Active Portal
+              </span>
+            </div>
+
+            <h3 className="mt-2 font-display text-lg sm:text-xl font-bold text-[#102a4c]">
+              Website Visitors
+            </h3>
+
+            <a
+              href={activeClientSource}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-0.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#1a5d9c] hover:underline"
+            >
+              <span className="truncate">{hostname}</span>
+              <ArrowUpRight size={14} className="shrink-0 opacity-75" />
+            </a>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          <div className="flex items-center gap-3.5 rounded-2xl bg-gradient-to-br from-[#102a4c] via-[#153e6e] to-[#1a5d9c] px-5 py-3 text-white shadow-md">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 text-[#ffd983]">
+              <Eye size={19} />
+            </div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-100/80">
+                Total Visits
+              </p>
+              <p className="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight">
+                {loading ? "—" : visitCount.toLocaleString()}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void fetchVisitors(true)}
+            disabled={refreshing}
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-2xs transition hover:border-[#1f6fa8] hover:bg-slate-50 hover:text-[#1f6fa8] disabled:opacity-50 cursor-pointer"
+            title="Refresh visitor count"
+            aria-label="Refresh visitor count"
+          >
+            <RefreshCw size={17} className={refreshing ? "animate-spin text-[#1f6fa8]" : ""} />
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="relative mt-4 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2.5 text-xs text-rose-700">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void fetchVisitors(true)}
+            className="font-semibold underline hover:text-rose-900 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div className="relative mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 text-xs text-[#6b7c8f]">
+        <span className="truncate">
+          Tracked URL:{" "}
+          <span className="font-semibold text-[#143046]">{activeClientSource}</span>
+        </span>
+        <span className="font-medium text-slate-500">
+          {loading ? "Loading..." : formatVisitorTimestamp(visitorStat?.updatedAt ?? null)}
+        </span>
+      </div>
+    </section>
   );
 }
