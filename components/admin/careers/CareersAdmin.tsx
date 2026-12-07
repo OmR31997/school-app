@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import http from "@/lib/http";
 import {
   Briefcase,
@@ -147,8 +147,6 @@ export function CareersAdmin({ apiUrl, token, onRefreshNotifications }: CareersA
 
   // Gallery Modal for Image selection
   const [isGalleryOpen, setIsGalleryOpen] = useState<boolean>(false);
-  const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Applications State
   const [applications, setApplications] = useState<CareerApplicationRecord[]>([]);
@@ -218,50 +216,6 @@ export function CareersAdmin({ apiUrl, token, onRefreshNotifications }: CareersA
     fetchPosts();
     fetchApplications();
   }, [fetchPosts, fetchApplications]);
-
-  // Direct Image Upload from Device
-  const handleDirectImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingImage(true);
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("eventType", "Others");
-      formData.append("folder", "careers/posts");
-      const res = await http.post(`${apiUrl}/uploads`, formData, {
-        headers: {
-          ...getHeaders(),
-          "Content-Type": "multipart/form-data",
-        },
-      });
-      const data = res.data?.data ?? res.data;
-      const uploadedUrl = data?.url || data?.fileUrl || (Array.isArray(data?.fileUrl) ? data.fileUrl[0] : "");
-      if (uploadedUrl) {
-        setFormImage(uploadedUrl);
-      }
-    } catch (err: any) {
-      try {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("eventType", "Others");
-        formData.append("folder", "careers/posts");
-        const res = await http.post(`${apiUrl}/uploads/public`, formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
-        const data = res.data?.data ?? res.data;
-        const uploadedUrl = data?.url || data?.fileUrl || (Array.isArray(data?.fileUrl) ? data.fileUrl[0] : "");
-        if (uploadedUrl) {
-          setFormImage(uploadedUrl);
-        }
-      } catch (err2: any) {
-        alert(`Failed to upload image: ${err?.response?.data?.message || err.message}`);
-      }
-    } finally {
-      setIsUploadingImage(false);
-      if (e.target) e.target.value = "";
-    }
-  };
 
   // Open Create/Edit Post Modal
   const handleOpenPostModal = (post?: CareerPostRecord) => {
@@ -1041,7 +995,7 @@ export function CareersAdmin({ apiUrl, token, onRefreshNotifications }: CareersA
                     type="text"
                     value={formImage}
                     onChange={(e) => setFormImage(e.target.value)}
-                    placeholder="Image URL or pick from gallery / upload below"
+                    placeholder="Image URL or pick from gallery"
                     className="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-[#1a5d9c]/40 outline-none font-mono text-[11px]"
                   />
                   <button
@@ -1053,27 +1007,6 @@ export function CareersAdmin({ apiUrl, token, onRefreshNotifications }: CareersA
                     <UploadCloud className="w-4 h-4" />
                     <span>Gallery</span>
                   </button>
-                  <label
-                    className={`px-3.5 py-2.5 bg-white dark:bg-slate-800 text-[#102a4c] dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl flex items-center gap-1.5 cursor-pointer font-bold shrink-0 shadow-xs text-xs transition-colors ${
-                      isUploadingImage ? "opacity-60 cursor-not-allowed" : ""
-                    }`}
-                    title="Upload image directly from computer"
-                  >
-                    {isUploadingImage ? (
-                      <LoaderCircle className="w-4 h-4 animate-spin text-[#1a5d9c]" />
-                    ) : (
-                      <Plus className="w-4 h-4 text-[#1a5d9c]" />
-                    )}
-                    <span>{isUploadingImage ? "Uploading..." : "Upload File"}</span>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleDirectImageUpload}
-                      disabled={isUploadingImage}
-                      className="hidden"
-                    />
-                  </label>
                   {formImage && (
                     <button
                       type="button"
