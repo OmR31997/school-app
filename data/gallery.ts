@@ -16,7 +16,11 @@ export interface StaticGalleryItem {
 }
 
 export const staticGalleryItems: StaticGalleryItem[] = (rawGallery as unknown as StaticGalleryItem[]).filter(
-  (item) => !item.deletedAt && Boolean(item.fileUrl)
+  (item) =>
+    !item.deletedAt &&
+    Boolean(item.fileUrl) &&
+    item.isPublished !== false &&
+    String(item.isPublished ?? "").trim().toLowerCase() !== "false"
 );
 
 export function getStaticGalleryByCategory(category?: string): StaticGalleryItem[] {

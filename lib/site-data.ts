@@ -211,11 +211,16 @@ export async function getSiteData(): Promise<SiteData> {
           ? fallback.menuitems
           : []) as SiteRecord[];
     const fallbackMenuitemsTree = buildMenuHierarchy(rawFallbackMenuitems);
-    const fallbackGallery = (staticGalleryItems.length > 0
+    const fallbackGallery = ((staticGalleryItems.length > 0
       ? staticGalleryItems
       : Array.isArray(fallback.gallery)
         ? (fallback.gallery as SiteRecord[])
-        : []) as SiteRecord[];
+        : []) as SiteRecord[]).filter(
+      (item: SiteRecord) =>
+        item &&
+        item.isPublished !== false &&
+        String(item.isPublished ?? "").trim().toLowerCase() !== "false",
+    );
     const fallbackReviews = (staticReviews.length > 0
       ? staticReviews
       : Array.isArray(fallback.reviews)

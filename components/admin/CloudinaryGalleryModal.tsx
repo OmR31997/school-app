@@ -41,6 +41,7 @@ import {
   isGoogleDocUrl,
   isGoogleSheetUrl,
 } from "@/lib/file-preview";
+import { isStrictlyPublished } from "@/lib/gallery-utils";
 
 export type GalleryFileTypeFilter =
   | "all"
@@ -524,7 +525,7 @@ export function CloudinaryGalleryModal({
     const fetchGalleryMedia = async () => {
       setLoading(true);
       try {
-        const galleryRes = await getOptionalApi<any>("/gallery?limit=1000");
+        const galleryRes = await getOptionalApi<any>("/gallery?limit=1000&isPublished=true");
         let dbItems = unwrapCollection<any>(galleryRes);
 
         // Fallback to offline collections ONLY when backend API failed / is unreachable
@@ -540,7 +541,10 @@ export function CloudinaryGalleryModal({
           } catch {}
         }
 
-        const combinedRaw = Array.isArray(dbItems) ? dbItems : [];
+        const requireBooleanTrue = Boolean(galleryRes);
+        const combinedRaw = (Array.isArray(dbItems) ? dbItems : []).filter(
+          (item: Record<string, unknown>) => isStrictlyPublished(item, requireBooleanTrue),
+        );
 
         const fetchedMedia: MediaItem[] = combinedRaw.flatMap(
           (item: any, idx: number): MediaItem[] => {
