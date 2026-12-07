@@ -49,6 +49,21 @@ export function getClientSource(): AllowedClientSource | "" {
 
 let cachedHealth: { result: BackendHealthResult; expiresAt: number } | null = null;
 let inFlightHealth: Promise<BackendHealthResult> | null = null;
+let hasTrackedVisit = false;
+
+function isAdminPath(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.location.pathname.toLowerCase().includes("/admin");
+}
+
+function shouldTrackHealthVisit(): boolean {
+  // Never track on SSR (prevents SSR + client 2-step double counting),
+  // never track on /admin routes, and only track once per browser page load.
+  if (typeof window === "undefined") return false;
+  if (isAdminPath()) return false;
+  if (hasTrackedVisit) return false;
+  return true;
+}
 
 function extractHealthPayload(raw: any): HealthVisitorData | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -59,8 +74,8 @@ function extractHealthPayload(raw: any): HealthVisitorData | undefined {
 }
 
 /**
- * Checks backend health route and records visitor source domain.
- * Calls /health or /api/v1/health?source=<NEXT_PUBLIC_CLIENT_URL>
+ * Checks backend health route and records visitor source domain once per public page load.
+ * Calls /health or /api/v1/health?source=<NEXT_PUBLIC_CLIENT_URL> (omitted on SSR and /admin).
  */
 export async function checkBackendHealth(
   customSource?: string,
@@ -76,10 +91,12 @@ export async function checkBackendHealth(
     return inFlightHealth;
   }
 
-  const source =
+  const candidateSource =
     customSource !== undefined
       ? normalizeClientSource(customSource)
       : getClientSource();
+  const trackVisit = shouldTrackHealthVisit();
+  const source = trackVisit ? candidateSource : "";
   const query = source ? `?source=${encodeURIComponent(source)}` : "";
 
   const runCheck = async (): Promise<BackendHealthResult> => {
@@ -103,6 +120,10 @@ export async function checkBackendHealth(
       } catch {
         isOnline = false;
       }
+    }
+
+    if (isOnline && trackVisit && source) {
+      hasTrackedVisit = true;
     }
 
     const result: BackendHealthResult = {
