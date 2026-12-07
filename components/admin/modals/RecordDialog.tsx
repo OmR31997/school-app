@@ -260,11 +260,20 @@ export function RecordDialog({
         const formData = new FormData();
         formData.append("file", file);
         const isDocOrResumeField = field === "document" || field === "resume" || field === "marksheetUrl";
-        const isImageUpload =
-          !isDocOrResumeField &&
-          (file.type.startsWith("image/") ||
-            /\.(jpg|jpeg|png|webp|gif|svg|bmp|ico|avif|tiff?|heic|heif)$/i.test(file.name));
-        if (isDocOrResumeField) {
+        const isImageFileUpload =
+          file.type.startsWith("image/") ||
+          /\.(jpg|jpeg|png|webp|gif|svg|bmp|ico|avif|tiff?|heic|heif)$/i.test(file.name);
+        const isImageUpload = !isDocOrResumeField && isImageFileUpload;
+        const profileEntityEventType =
+          resource.key === "students"
+            ? "Student"
+            : resource.key === "staff"
+              ? "Staff"
+              : "";
+        if (profileEntityEventType && isImageFileUpload) {
+          formData.append("eventType", profileEntityEventType);
+          formData.append("folder", isDocOrResumeField ? "Documents" : profileEntityEventType);
+        } else if (isDocOrResumeField) {
           formData.append("eventType", "Documents");
           formData.append("folder", "Documents");
         } else if (resource.key === "gallery") {
@@ -276,12 +285,9 @@ export function RecordDialog({
         } else if ((resource.key as string) === "school-settings" || (resource.key as string) === "settings") {
           formData.append("eventType", isImageUpload ? "Others" : "Settings");
           formData.append("folder", "Settings");
-        } else if (resource.key === "students") {
-          formData.append("eventType", isImageUpload ? "Others" : "Student");
-          formData.append("folder", "Student");
-        } else if (resource.key === "staff") {
-          formData.append("eventType", isImageUpload ? "Others" : "Staff");
-          formData.append("folder", "Staff");
+        } else if (profileEntityEventType) {
+          formData.append("eventType", profileEntityEventType);
+          formData.append("folder", profileEntityEventType);
         } else {
           formData.append("eventType", isImageUpload ? "Others" : resource.label);
 
