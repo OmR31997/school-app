@@ -36,15 +36,28 @@ import {
   isDocumentFile,
   isWordFile,
   isExcelFile,
+  isImageFile,
+  isVideoFile,
   isGoogleDocUrl,
   isGoogleSheetUrl,
 } from "@/lib/file-preview";
+
+export type GalleryFileTypeFilter =
+  | "all"
+  | "image"
+  | "pdf"
+  | "word"
+  | "excel"
+  | "video"
+  | "audio"
+  | "document";
 
 export interface CloudinaryGalleryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectImage: (url: string) => void;
   title?: string;
+  fileTypeFilter?: GalleryFileTypeFilter;
 }
 
 export interface MediaItem {
@@ -152,6 +165,156 @@ export function createMediaItem(raw: {
   };
 }
 
+export function matchesFileTypeFilter(item: MediaItem, filter: GalleryFileTypeFilter): boolean {
+  if (!filter || filter === "all") return true;
+  if (filter === "image") {
+    return (
+      item.fileType === "image" &&
+      !item.isPdf &&
+      !item.isWord &&
+      !item.isExcel &&
+      !item.isGoogleDoc &&
+      !item.isGoogleSheet
+    );
+  }
+  if (filter === "pdf") return item.isPdf;
+  if (filter === "word") return item.isWord || item.isGoogleDoc;
+  if (filter === "excel") return item.isExcel || item.isGoogleSheet;
+  if (filter === "video") return item.fileType === "video";
+  if (filter === "audio") return item.fileType === "audio";
+  if (filter === "document") return item.fileType === "document";
+  return true;
+}
+
+function getUploadAcceptForFilter(filter: GalleryFileTypeFilter): string {
+  switch (filter) {
+    case "pdf":
+      return ".pdf,application/pdf";
+    case "image":
+      return "image/*";
+    case "word":
+      return ".doc,.docx,.rtf,.odt,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/rtf,text/rtf,application/vnd.oasis.opendocument.text";
+    case "excel":
+      return ".xls,.xlsx,.csv,.ods,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/vnd.oasis.opendocument.spreadsheet";
+    case "video":
+      return "video/*";
+    case "audio":
+      return "audio/*";
+    case "document":
+      return ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.ods,application/pdf";
+    default:
+      return "image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.ods,.zip";
+  }
+}
+
+function matchesUploadedFileFilter(file: File, filter: GalleryFileTypeFilter): boolean {
+  if (!filter || filter === "all") return true;
+  const mime = (file.type || "").toLowerCase();
+  const name = (file.name || "").toLowerCase();
+
+  switch (filter) {
+    case "pdf":
+      return mime === "application/pdf" || mime.includes("/pdf") || isPdfFile(name, name);
+    case "image":
+      return mime.startsWith("image/") || isImageFile(name, name);
+    case "word":
+      return (
+        mime === "application/msword" ||
+        mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        mime === "application/rtf" ||
+        mime === "text/rtf" ||
+        mime === "application/vnd.oasis.opendocument.text" ||
+        isWordFile(name, name)
+      );
+    case "excel":
+      return (
+        mime === "application/vnd.ms-excel" ||
+        mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+        mime === "text/csv" ||
+        mime === "application/csv" ||
+        mime === "application/vnd.oasis.opendocument.spreadsheet" ||
+        isExcelFile(name, name)
+      );
+    case "video":
+      return mime.startsWith("video/") || isVideoFile(name, name);
+    case "audio":
+      return mime.startsWith("audio/") || getFileType(name, name) === "audio";
+    case "document":
+      return isDocumentFile(name, name) || mime === "application/pdf";
+    default:
+      return true;
+  }
+}
+
+function getFilterMeta(filter: GalleryFileTypeFilter) {
+  switch (filter) {
+    case "pdf":
+      return {
+        defaultTitle: "PDF Media Gallery",
+        subtitle: "Pick a PDF file (.pdf) from Cloudinary media gallery or upload a new PDF.",
+        allLabel: "All PDFs",
+        emptyTitle: "No PDF files found",
+        invalidUploadError: "Only PDF files (.pdf) are allowed in PDF Document Studio.",
+      };
+    case "image":
+      return {
+        defaultTitle: "Image Media Gallery",
+        subtitle: "Pick an image file from Cloudinary media gallery or upload a new image.",
+        allLabel: "All Images",
+        emptyTitle: "No image files found",
+        invalidUploadError: "Only image files (JPG, PNG, WebP, GIF, SVG, etc.) are allowed here.",
+      };
+    case "word":
+      return {
+        defaultTitle: "Word / WordPad Document Gallery",
+        subtitle: "Pick a Word or WordPad document (.doc, .docx, .rtf, .odt) from gallery or upload a new one.",
+        allLabel: "All Word Docs",
+        emptyTitle: "No Word / WordPad documents found",
+        invalidUploadError: "Only Word / WordPad documents (.doc, .docx, .rtf, .odt) are allowed here.",
+      };
+    case "excel":
+      return {
+        defaultTitle: "Excel & Spreadsheet Gallery",
+        subtitle: "Pick an Excel or CSV spreadsheet (.xls, .xlsx, .csv, .ods) from gallery or upload a new one.",
+        allLabel: "All Excel Sheets",
+        emptyTitle: "No Excel / spreadsheet files found",
+        invalidUploadError: "Only Excel / spreadsheet files (.xls, .xlsx, .csv, .ods) are allowed here.",
+      };
+    case "video":
+      return {
+        defaultTitle: "Video Media Gallery",
+        subtitle: "Pick a video file from Cloudinary media gallery or upload a new video.",
+        allLabel: "All Videos",
+        emptyTitle: "No video files found",
+        invalidUploadError: "Only video files are allowed here.",
+      };
+    case "audio":
+      return {
+        defaultTitle: "Audio Media Gallery",
+        subtitle: "Pick an audio file from Cloudinary media gallery or upload a new audio file.",
+        allLabel: "All Audios",
+        emptyTitle: "No audio files found",
+        invalidUploadError: "Only audio files are allowed here.",
+      };
+    case "document":
+      return {
+        defaultTitle: "Document Media Gallery",
+        subtitle: "Pick a document file from Cloudinary media gallery or upload a new document.",
+        allLabel: "All Documents",
+        emptyTitle: "No document files found",
+        invalidUploadError: "Only document files are allowed here.",
+      };
+    default:
+      return {
+        defaultTitle: "Cloudinary Media Gallery",
+        subtitle: "Pick any file (Image, Video, PDF, Document, Audio) from Cloudinary media gallery or upload a new one.",
+        allLabel: "All",
+        emptyTitle: "No media files found",
+        invalidUploadError: "Unsupported file type.",
+      };
+  }
+}
+
 interface MediaCardItemProps {
   item: MediaItem;
   isSelected: boolean;
@@ -217,7 +380,13 @@ const MediaCardItem = React.memo(function MediaCardItem({
             <FileText size={32} className="text-blue-400 mb-1" />
             <p className="line-clamp-1 text-[10px] font-bold text-slate-200">{title}</p>
             <span className="mt-1 rounded-md bg-blue-500/20 border border-blue-500/40 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-blue-300">
-              {isGoogleDoc ? "GOOGLE DOC" : "WORD (.DOCX)"}
+              {isGoogleDoc
+                ? "GOOGLE DOC"
+                : url.toLowerCase().split(/[?#]/)[0].endsWith(".rtf")
+                  ? "WORDPAD (.RTF)"
+                  : url.toLowerCase().split(/[?#]/)[0].endsWith(".odt")
+                    ? "DOCUMENT (.ODT)"
+                    : "WORD (.DOCX)"}
             </span>
           </div>
         ) : fileType === "document" ? (
@@ -290,8 +459,13 @@ export function CloudinaryGalleryModal({
   isOpen,
   onClose,
   onSelectImage,
-  title = "Cloudinary Media Gallery",
+  title,
+  fileTypeFilter = "all",
 }: CloudinaryGalleryModalProps) {
+  const filterMeta = useMemo(() => getFilterMeta(fileTypeFilter), [fileTypeFilter]);
+  const modalTitle = title || filterMeta.defaultTitle;
+  const uploadAccept = useMemo(() => getUploadAcceptForFilter(fileTypeFilter), [fileTypeFilter]);
+
   const [mediaList, setMediaList] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -329,6 +503,16 @@ export function CloudinaryGalleryModal({
   const [, startCategoryTransition] = useTransition();
   const deferredSearch = useDeferredValue(searchQuery);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  // Reset active filters and selection whenever modal opens or filter mode changes
+  useEffect(() => {
+    if (!isOpen) return;
+    setActiveCategory("All");
+    setSearchQuery("");
+    setSelectedUrl(null);
+    setUploadError("");
+    setVisibleCount(PAGE_SIZE);
+  }, [isOpen, fileTypeFilter]);
 
   // Fetch live unified gallery media from school backend /gallery
   useEffect(() => {
@@ -415,6 +599,12 @@ export function CloudinaryGalleryModal({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!matchesUploadedFileFilter(file, fileTypeFilter)) {
+      setUploadError(filterMeta.invalidUploadError);
+      e.target.value = "";
+      return;
+    }
 
     setUploading(true);
     setUploadError("");
@@ -544,24 +734,34 @@ export function CloudinaryGalleryModal({
     }
   };
 
+  const scopedMediaList = useMemo(() => {
+    if (fileTypeFilter === "all") return mediaList;
+    return mediaList.filter((m) => matchesFileTypeFilter(m, fileTypeFilter));
+  }, [mediaList, fileTypeFilter]);
+
   const categories = useMemo(() => {
     const categoryMap = new Map<string, string>(); // lowerCaseKey -> cleanCategoryKey
 
     categoryMap.set("all", "All");
-    categoryMap.set("images", "Images");
-    categoryMap.set("pdfs", "PDFs");
-    categoryMap.set("videos", "Videos");
-    categoryMap.set("audios", "Audios");
-    categoryMap.set("documents", "Documents");
-    categoryMap.set("others", "Others");
+    if (fileTypeFilter === "all") {
+      categoryMap.set("images", "Images");
+      categoryMap.set("pdfs", "PDFs");
+      categoryMap.set("videos", "Videos");
+      categoryMap.set("audios", "Audios");
+      categoryMap.set("documents", "Documents");
+      categoryMap.set("others", "Others");
+    }
 
-    mediaList.forEach((m) => {
+    const ignoredTypeBuckets = new Set(["images", "pdfs", "videos", "audios", "audio", "documents"]);
+
+    scopedMediaList.forEach((m) => {
       [m.category, m.directory].forEach((raw) => {
         if (!raw) return;
         const normKey = normalizeCategoryKey(raw);
         if (!normKey) return;
         const lower = normKey.toLowerCase();
         if (lower === "all" || lower === "general") return;
+        if (fileTypeFilter !== "all" && ignoredTypeBuckets.has(lower)) return;
 
         if (!categoryMap.has(lower)) {
           categoryMap.set(lower, normKey);
@@ -570,13 +770,13 @@ export function CloudinaryGalleryModal({
     });
 
     return Array.from(categoryMap.values());
-  }, [mediaList]);
+  }, [scopedMediaList, fileTypeFilter]);
 
   // Fast filtering using pre-computed properties and deferred search
   const filteredMedia = useMemo(() => {
     const query = deferredSearch.trim().toLowerCase();
 
-    return mediaList.filter((m) => {
+    return scopedMediaList.filter((m) => {
       if (query) {
         const matchesSearch =
           m.title.toLowerCase().includes(query) ||
@@ -607,7 +807,7 @@ export function CloudinaryGalleryModal({
         m.url.toLowerCase().includes(activeNorm)
       );
     });
-  }, [mediaList, deferredSearch, activeCategory]);
+  }, [scopedMediaList, deferredSearch, activeCategory]);
 
   // Reset pagination count on search or category changes
   useEffect(() => {
@@ -725,10 +925,10 @@ export function CloudinaryGalleryModal({
           <div>
             <h2 className="font-display text-xl font-bold text-[#102a4c] flex items-center gap-2">
               <ImageIcon className="text-amber-500" size={20} />
-              {title}
+              {modalTitle}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Pick any file (Image, Video, PDF, Document, Audio) from Cloudinary media gallery or upload a new one.
+              {filterMeta.subtitle}
             </p>
           </div>
 
@@ -771,7 +971,7 @@ export function CloudinaryGalleryModal({
             <span>{uploading ? "Uploading..." : "Upload New File"}</span>
             <input
               type="file"
-              accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip"
+              accept={uploadAccept}
               onChange={handleFileUpload}
               disabled={uploading}
               className="hidden"
@@ -801,7 +1001,8 @@ export function CloudinaryGalleryModal({
               cat === "Audios" ||
               cat === "Documents" ||
               cat === "Others";
-            const displayLabel = isSpecial ? cat : formatCategoryDisplay(cat);
+            const displayLabel =
+              cat === "All" ? filterMeta.allLabel : isSpecial ? cat : formatCategoryDisplay(cat);
 
             return (
               <button
@@ -848,7 +1049,7 @@ export function CloudinaryGalleryModal({
           ) : filteredMedia.length === 0 ? (
             <div className="py-16 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
               <ImageIcon size={36} className="mx-auto text-slate-300" />
-              <p className="mt-2 text-sm font-bold text-slate-600">No media files found</p>
+              <p className="mt-2 text-sm font-bold text-slate-600">{filterMeta.emptyTitle}</p>
               <p className="text-xs text-slate-400 mt-1">Try a different search query or upload a new file above.</p>
             </div>
           ) : (

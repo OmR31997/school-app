@@ -16,6 +16,7 @@ import {
     Image as ImageIcon,
     Table,
 } from "lucide-react";
+import type { GalleryFileTypeFilter } from "@/components/admin/CloudinaryGalleryModal";
 
 export interface RichTextQuickActionsProps {
     selectedBlockEl: HTMLElement | null;
@@ -31,6 +32,7 @@ export interface RichTextQuickActionsProps {
     updateBlockBgColor: (color: string) => void;
     updatePageBgColor: (color: string) => void;
     setIsGalleryOpen: (open: boolean) => void;
+    openGallery?: (filter?: GalleryFileTypeFilter) => void;
     openFrameStudio?: (url?: string) => void;
     deleteSelectedImage: () => void;
     openLinkModal: (targetAnchor?: HTMLAnchorElement | null) => void;
@@ -61,6 +63,7 @@ export const RichTextQuickActions: React.FC<RichTextQuickActionsProps> = ({
     updateBlockBgColor,
     updatePageBgColor,
     setIsGalleryOpen,
+    openGallery,
     openFrameStudio,
     deleteSelectedImage,
     openLinkModal,
@@ -102,7 +105,11 @@ export const RichTextQuickActions: React.FC<RichTextQuickActionsProps> = ({
                                     if (img) {
                                         img.classList.add("wysiwyg-selected-img");
                                     }
-                                    setIsGalleryOpen(true);
+                                    if (openGallery) {
+                                        openGallery("image");
+                                    } else {
+                                        setIsGalleryOpen(true);
+                                    }
                                 }}
                                 className="flex items-center gap-1.5 rounded-xl border border-blue-400 bg-blue-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-blue-700 transition cursor-pointer animate-in fade-in"
                                 title="Change or replace this image using Media Gallery"
@@ -287,7 +294,19 @@ export const RichTextQuickActions: React.FC<RichTextQuickActionsProps> = ({
                 {/* Gallery & Image Focal Crop */}
                 <button
                     type="button"
-                    onClick={() => setIsGalleryOpen(true)}
+                    onClick={() => {
+                        const hasImageTarget = Boolean(
+                            selectedImageEl ||
+                                (selectedBlockEl?.tagName === "IMG"
+                                    ? selectedBlockEl
+                                    : selectedBlockEl?.querySelector("img"))
+                        );
+                        if (openGallery) {
+                            openGallery(hasImageTarget ? "image" : "all");
+                        } else {
+                            setIsGalleryOpen(true);
+                        }
+                    }}
                     title="Insert / Replace from Cloudinary Media Gallery"
                     className="flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 transition cursor-pointer"
                 >

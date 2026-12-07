@@ -111,8 +111,8 @@ export function isRawDocumentFile(url?: string | null, title?: string | null): b
   const cleanTitle = (title && typeof title === "string" ? title : "").toLowerCase().trim();
 
   return (
-    /\.(doc|docx|xls|xlsx|ppt|pptx|txt|csv|zip|rar|7z)$/i.test(clean) ||
-    /\.(doc|docx|xls|xlsx|ppt|pptx|txt|csv|zip|rar|7z)$/i.test(cleanTitle)
+    /\.(doc|docx|xls|xlsx|ppt|pptx|txt|csv|rtf|odt|ods|zip|rar|7z)$/i.test(clean) ||
+    /\.(doc|docx|xls|xlsx|ppt|pptx|txt|csv|rtf|odt|ods|zip|rar|7z)$/i.test(cleanTitle)
   );
 }
 
@@ -313,14 +313,24 @@ export function isWordFile(url?: string | null, title?: string | null): boolean 
   return (
     clean.endsWith(".doc") ||
     clean.endsWith(".docx") ||
+    clean.endsWith(".rtf") ||
+    clean.endsWith(".odt") ||
     cleanTitle.endsWith(".doc") ||
     cleanTitle.endsWith(".docx") ||
+    cleanTitle.endsWith(".rtf") ||
+    cleanTitle.endsWith(".odt") ||
     lowercaseUrl.includes(".doc") ||
     lowercaseUrl.includes(".docx") ||
+    lowercaseUrl.includes(".rtf") ||
+    lowercaseUrl.includes(".odt") ||
     cleanTitle.includes(".doc") ||
     cleanTitle.includes(".docx") ||
+    cleanTitle.includes(".rtf") ||
+    cleanTitle.includes(".odt") ||
     lowercaseUrl.includes("format=doc") ||
     lowercaseUrl.includes("format=docx") ||
+    lowercaseUrl.includes("format=rtf") ||
+    lowercaseUrl.includes("format=odt") ||
     lowercaseUrl.includes("docs.google.com/document")
   );
 }
@@ -335,18 +345,23 @@ export function isExcelFile(url?: string | null, title?: string | null): boolean
     clean.endsWith(".xls") ||
     clean.endsWith(".xlsx") ||
     clean.endsWith(".csv") ||
+    clean.endsWith(".ods") ||
     cleanTitle.endsWith(".xls") ||
     cleanTitle.endsWith(".xlsx") ||
     cleanTitle.endsWith(".csv") ||
+    cleanTitle.endsWith(".ods") ||
     lowercaseUrl.includes(".xls") ||
     lowercaseUrl.includes(".xlsx") ||
     lowercaseUrl.includes(".csv") ||
+    lowercaseUrl.includes(".ods") ||
     cleanTitle.includes(".xls") ||
     cleanTitle.includes(".xlsx") ||
     cleanTitle.includes(".csv") ||
+    cleanTitle.includes(".ods") ||
     lowercaseUrl.includes("format=xls") ||
     lowercaseUrl.includes("format=xlsx") ||
     lowercaseUrl.includes("format=csv") ||
+    lowercaseUrl.includes("format=ods") ||
     lowercaseUrl.includes("docs.google.com/spreadsheets")
   );
 }

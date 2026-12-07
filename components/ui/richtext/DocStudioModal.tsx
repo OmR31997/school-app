@@ -13,7 +13,14 @@ import {
     Check,
     Table,
 } from "lucide-react";
-import { getPdfProxyUrl, getCleanUrl } from "@/lib/file-preview";
+import {
+    getPdfProxyUrl,
+    getCleanUrl,
+    isWordFile,
+    isExcelFile,
+    isGoogleDocUrl,
+    isGoogleSheetUrl,
+} from "@/lib/file-preview";
 import {
     generateWordEmbedHtml,
     generateExcelEmbedHtml,
@@ -167,6 +174,9 @@ export const DocStudioModal: React.FC<DocStudioModalProps> = ({
                                     type="button"
                                     onClick={() => {
                                         setDocType("word");
+                                        if (docStudioUrl && (isExcelFile(docStudioUrl) || isGoogleSheetUrl(docStudioUrl))) {
+                                            setDocStudioUrl("");
+                                        }
                                         if (!docStudioSubtitle || docStudioSubtitle.includes("Excel")) {
                                             setDocStudioSubtitle("Word Document or Google Doc");
                                         }
@@ -183,6 +193,9 @@ export const DocStudioModal: React.FC<DocStudioModalProps> = ({
                                     type="button"
                                     onClick={() => {
                                         setDocType("excel");
+                                        if (docStudioUrl && (isWordFile(docStudioUrl) || isGoogleDocUrl(docStudioUrl))) {
+                                            setDocStudioUrl("");
+                                        }
                                         if (!docStudioSubtitle || docStudioSubtitle.includes("Word")) {
                                             setDocStudioSubtitle("Excel Worksheet or Google Sheet");
                                         }

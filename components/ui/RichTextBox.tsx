@@ -2,7 +2,7 @@
 
 import React from "react";
 import { processHtmlAssetUrls, buildPagePreviewDoc } from "@/lib/site-data";
-import { CloudinaryGalleryModal } from "@/components/admin/CloudinaryGalleryModal";
+import { CloudinaryGalleryModal, GalleryFileTypeFilter } from "@/components/admin/CloudinaryGalleryModal";
 import { ImageStudioModal } from "@/components/admin/ImageStudioModal";
 import {
     isPdfFile,
@@ -46,6 +46,17 @@ export function RichTextBox({
     placeholder = "Write or build your dynamic page content here...",
 }: RichTextBoxProps) {
     const editor = useRichTextEditor({ value, onChange, placeholder });
+    const effectiveGalleryFilter: GalleryFileTypeFilter = editor.isPdfStudioOpen
+        ? "pdf"
+        : editor.isFrameStudioOpen
+        ? "image"
+        : editor.isDocStudioOpen
+        ? editor.docType === "excel"
+            ? "excel"
+            : "word"
+        : editor.isTableStudioOpen
+        ? "excel"
+        : editor.galleryFilter;
 
     return (
         <div
@@ -201,6 +212,7 @@ export function RichTextBox({
                             updateBlockBgColor={editor.updateBlockBgColor}
                             updatePageBgColor={editor.updatePageBgColor}
                             setIsGalleryOpen={editor.setIsGalleryOpen}
+                            openGallery={editor.openGallery}
                             openFrameStudio={editor.openFrameStudio}
                             deleteSelectedImage={editor.deleteSelectedImage}
                             openLinkModal={editor.openLinkModal}
@@ -321,21 +333,27 @@ export function RichTextBox({
 
             <CloudinaryGalleryModal
                 isOpen={editor.isGalleryOpen}
-                onClose={() => editor.setIsGalleryOpen(false)}
+                fileTypeFilter={effectiveGalleryFilter}
+                onClose={() => {
+                    editor.setIsGalleryOpen(false);
+                    editor.setGalleryFilter("all");
+                }}
                 onSelectImage={(url) => {
                     if (editor.isFrameStudioOpen) {
                         editor.setFrameStudioImageUrl(url);
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     } else if (editor.isPdfStudioOpen) {
                         editor.setPdfStudioUrl(url);
                         const rawFileName = url.split("/").pop() || "Official Document";
                         const cleanName = rawFileName.replace(/\.(pdf|jpg|jpeg|png|webp)$/i, "").replace(/[-_]/g, " ");
                         editor.setPdfStudioTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     } else if (editor.isDocStudioOpen) {
                         editor.setDocStudioUrl(url);
                         const rawFileName = url.split("/").pop() || "Document";
-                        const cleanName = rawFileName.replace(/\.(docx|doc|xlsx|xls|csv)$/i, "").replace(/[-_]/g, " ");
+                        const cleanName = rawFileName.replace(/\.(docx|doc|rtf|odt|xlsx|xls|csv|ods)$/i, "").replace(/[-_]/g, " ");
                         editor.setDocStudioTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
                         if (isExcelFile(url) || isGoogleSheetUrl(url)) {
                             editor.setDocType("excel");
@@ -343,24 +361,34 @@ export function RichTextBox({
                             editor.setDocType("word");
                         }
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
+                    } else if (editor.isTableStudioOpen) {
+                        editor.setTableFileUrl(url);
+                        editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     } else if (editor.selectedImageEl || editor.selectedBlockEl?.querySelector("img") || (editor.selectedBlockEl?.tagName === "IMG" ? editor.selectedBlockEl : null)) {
                         const targetImg = (editor.selectedImageEl || (editor.selectedBlockEl?.tagName === "IMG" ? editor.selectedBlockEl : editor.selectedBlockEl?.querySelector("img"))) as HTMLImageElement;
                         targetImg.src = isPdfFile(url) ? getCloudinaryPdfThumbnailUrl(url, 1, 1000) : url;
                         editor.setSelectedImageEl(null);
                         editor.syncIframeToState();
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     } else if (isPdfFile(url)) {
                         editor.openPdfStudio(url);
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     } else if (isExcelFile(url) || isGoogleSheetUrl(url)) {
                         editor.openDocStudio("excel", url);
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     } else if (isWordFile(url) || isGoogleDocUrl(url)) {
                         editor.openDocStudio("word", url);
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     } else {
                         editor.insertHTML(`<img src="${url}" alt="Cloudinary Media" style="max-width: 100%; height: auto; border-radius: 12px; margin: 12px 0; box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.1);" /><p><br></p>`);
                         editor.setIsGalleryOpen(false);
+                        editor.setGalleryFilter("all");
                     }
                 }}
             />
@@ -386,7 +414,7 @@ export function RichTextBox({
                 isOpen={editor.isFrameStudioOpen}
                 initialImageUrl={editor.frameStudioImageUrl}
                 onClose={() => editor.setIsFrameStudioOpen(false)}
-                onOpenGallery={() => editor.setIsGalleryOpen(true)}
+                onOpenGallery={() => editor.openGallery("image")}
                 onInsertHtml={editor.insertHTML}
             />
 
@@ -395,7 +423,7 @@ export function RichTextBox({
                 isOpen={editor.isPdfStudioOpen}
                 initialPdfUrl={editor.pdfStudioUrl}
                 onClose={() => editor.setIsPdfStudioOpen(false)}
-                onOpenGallery={() => editor.setIsGalleryOpen(true)}
+                onOpenGallery={() => editor.openGallery("pdf")}
                 onInsertHtml={editor.insertHTML}
             />
 
@@ -423,6 +451,9 @@ export function RichTextBox({
                 initialTab={editor.tableActiveTab}
                 onClose={() => editor.setIsTableStudioOpen(false)}
                 insertHTML={editor.insertHTML}
+                selectedFileUrl={editor.tableFileUrl}
+                onClearFileUrl={() => editor.setTableFileUrl("")}
+                onOpenGallery={() => editor.openGallery("excel")}
             />
 
             {/* Word & Excel Document Studio Modal */}
@@ -446,7 +477,7 @@ export function RichTextBox({
                 setDocStudioViewMode={editor.setDocStudioViewMode}
                 docStudioEmbedHeight={editor.docStudioEmbedHeight}
                 setDocStudioEmbedHeight={editor.setDocStudioEmbedHeight}
-                onOpenGallery={() => editor.setIsGalleryOpen(true)}
+                onOpenGallery={() => editor.openGallery(editor.docType === "excel" ? "excel" : "word")}
             />
         </div>
     );

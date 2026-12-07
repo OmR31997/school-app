@@ -29,6 +29,7 @@ export function PdfStudioModal({
   const [pdfStudioMaxHeight, setPdfStudioMaxHeight] = useState(420);
 
   useEffect(() => {
+    if (!isOpen) return;
     if (initialPdfUrl) {
       const normalized = normalizePdfUrl(initialPdfUrl);
       setPdfStudioUrl(normalized);
@@ -37,8 +38,10 @@ export function PdfStudioModal({
       if (cleanName) {
         setPdfStudioTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
       }
+    } else {
+      setPdfStudioUrl("");
     }
-  }, [initialPdfUrl]);
+  }, [isOpen, initialPdfUrl]);
 
   if (!isOpen) return null;
 

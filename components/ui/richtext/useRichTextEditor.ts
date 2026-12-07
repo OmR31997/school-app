@@ -2,6 +2,7 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import { ImageStudioData } from "@/components/admin/ImageStudioModal";
+import { GalleryFileTypeFilter } from "@/components/admin/CloudinaryGalleryModal";
 import {
     isPdfFile,
     getCloudinaryPdfThumbnailUrl,
@@ -34,6 +35,12 @@ export function useRichTextEditor({
     const [colorMenuOpen, setColorMenuOpen] = useState(false);
     const [highlightMenuOpen, setHighlightMenuOpen] = useState(false);
     const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+    const [galleryFilter, setGalleryFilter] = useState<GalleryFileTypeFilter>("all");
+
+    const openGallery = (filter: GalleryFileTypeFilter = "all") => {
+        setGalleryFilter(filter);
+        setIsGalleryOpen(true);
+    };
 
     // Image & Component Selection States
     const [isStudioOpen, setIsStudioOpen] = useState(false);
@@ -44,6 +51,7 @@ export function useRichTextEditor({
     // Table Customizer & CSV Import Studio States
     const [isTableStudioOpen, setIsTableStudioOpen] = useState(false);
     const [tableActiveTab, setTableActiveTab] = useState<"builder" | "csv">("builder");
+    const [tableFileUrl, setTableFileUrl] = useState("");
 
     // Word & Excel Document Studio Modal States
     const [isDocStudioOpen, setIsDocStudioOpen] = useState(false);
@@ -93,6 +101,9 @@ export function useRichTextEditor({
             setPdfStudioUrl(url);
             const cleanName = url.split("/").pop()?.replace(/\.pdf$/i, "").replace(/[-_]/g, " ") || "Official Document";
             setPdfStudioTitle(cleanName.charAt(0).toUpperCase() + cleanName.slice(1));
+        } else {
+            setPdfStudioUrl("");
+            setPdfStudioTitle("Official Document Preview");
         }
         setIsPdfStudioOpen(true);
     };
@@ -110,6 +121,7 @@ export function useRichTextEditor({
 
     const openTableStudio = (tab: "builder" | "csv" = "builder") => {
         setTableActiveTab(tab);
+        setTableFileUrl("");
         setIsTableStudioOpen(true);
     };
 
@@ -139,6 +151,7 @@ export function useRichTextEditor({
                 setDocStudioButtonText(activeType === "word" ? "View Word / Google Doc" : "View Sheet / Spreadsheet");
             }
         } else {
+            setDocStudioUrl("");
             setDocStudioTitle(activeType === "word" ? "Official Word / Google Doc" : "Official Excel / Google Sheet");
             setDocStudioSubtitle(activeType === "word" ? "Word Document or Google Doc" : "Excel Worksheet or Google Sheet");
             setDocStudioButtonText(activeType === "word" ? "View Document" : "View Spreadsheet");
@@ -1484,7 +1497,7 @@ export function useRichTextEditor({
                         doc.querySelectorAll("img").forEach((i) => i.classList.remove("wysiwyg-selected-img"));
                         targetImgEl.classList.add("wysiwyg-selected-img");
                         setSelectedImageEl(targetImgEl);
-                        setIsGalleryOpen(true);
+                        openGallery("image");
                     });
                 }
 
@@ -1833,6 +1846,11 @@ export function useRichTextEditor({
                 if (!doc) return;
                 e.preventDefault();
 
+                if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+                    doc.querySelectorAll(".wysiwyg-drop-indicator").forEach((el) => el.remove());
+                    return;
+                }
+
                 const movingBlock = doc.querySelector(".wysiwyg-moving-block") as HTMLElement | null;
                 const indicator = doc.querySelector(".wysiwyg-drop-indicator") as HTMLElement | null;
 
@@ -1873,8 +1891,7 @@ export function useRichTextEditor({
                         return;
                     }
                     if (compId === "csvTable") {
-                        setIsTableStudioOpen(true);
-                        setTableActiveTab("csv");
+                        openTableStudio("csv");
                         return;
                     }
 
@@ -1946,7 +1963,17 @@ export function useRichTextEditor({
             };
 
             doc.addEventListener("keyup", syncContent);
-            doc.addEventListener("paste", () => setTimeout(syncContent, 50));
+            doc.addEventListener("paste", (e: ClipboardEvent) => {
+                const hasFiles = Boolean(e.clipboardData?.files && e.clipboardData.files.length > 0);
+                const hasTextOrHtml = Boolean(
+                    e.clipboardData?.getData("text/html") || e.clipboardData?.getData("text/plain")
+                );
+                if (hasFiles && !hasTextOrHtml) {
+                    e.preventDefault();
+                    return;
+                }
+                setTimeout(syncContent, 50);
+            });
             doc.addEventListener("click", handleDocClick);
             doc.addEventListener("mousemove", handleDocMouseMove);
             doc.addEventListener("dblclick", handleDocDblClick);
@@ -2463,7 +2490,7 @@ export function useRichTextEditor({
     };
 
     const handleAddImage = () => {
-        setIsGalleryOpen(true);
+        openGallery("image");
     };
 
     const insertParagraphAfterSelectedBlock = () => {
@@ -2634,8 +2661,7 @@ export function useRichTextEditor({
             return;
         }
         if (type === "csvTable") {
-            setIsTableStudioOpen(true);
-            setTableActiveTab("csv");
+            openTableStudio("csv");
             return;
         }
         const htmlSnippet = getComponentHtmlSnippet(type);
@@ -2663,6 +2689,9 @@ export function useRichTextEditor({
         setHighlightMenuOpen,
         isGalleryOpen,
         setIsGalleryOpen,
+        galleryFilter,
+        setGalleryFilter,
+        openGallery,
         isStudioOpen,
         setIsStudioOpen,
         studioInitialData,
@@ -2682,6 +2711,8 @@ export function useRichTextEditor({
         setIsTableStudioOpen,
         tableActiveTab,
         setTableActiveTab,
+        tableFileUrl,
+        setTableFileUrl,
         isDocStudioOpen,
         setIsDocStudioOpen,
         docType,

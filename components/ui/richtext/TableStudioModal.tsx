@@ -1,14 +1,38 @@
 "use client";
 
-import React, { useState } from "react";
-import { Table, Grid, X, Eye, Check } from "lucide-react";
-import { generateCustomTableHtml, parseCsvTo2DArray } from "./richtext.helpers";
+import React, { useState, useEffect } from "react";
+import { Table, Grid, X, Eye, Check, Image as ImageIcon, Loader2 } from "lucide-react";
+import {
+    generateCustomTableHtml,
+    parseCsvTo2DArray,
+    parseExcelArrayBufferTo2DArray,
+} from "./richtext.helpers";
+import { getPdfProxyUrl, getCleanUrl, isGoogleSheetUrl } from "@/lib/file-preview";
+
+function gridToCsvText(grid: string[][]): string {
+    return grid
+        .map((row) =>
+            row
+                .map((cell) => {
+                    const s = String(cell ?? "");
+                    if (/[",\n\r]/.test(s)) {
+                        return `"${s.replace(/"/g, '""')}"`;
+                    }
+                    return s;
+                })
+                .join(", ")
+        )
+        .join("\n");
+}
 
 export interface TableStudioModalProps {
     isOpen: boolean;
     initialTab?: "builder" | "csv";
     onClose: () => void;
     insertHTML: (htmlSnippet: string) => void;
+    selectedFileUrl?: string;
+    onClearFileUrl?: () => void;
+    onOpenGallery: () => void;
 }
 
 export const TableStudioModal: React.FC<TableStudioModalProps> = ({
@@ -16,8 +40,12 @@ export const TableStudioModal: React.FC<TableStudioModalProps> = ({
     initialTab = "builder",
     onClose,
     insertHTML,
+    selectedFileUrl = "",
+    onClearFileUrl,
+    onOpenGallery,
 }) => {
     const [tableActiveTab, setTableActiveTab] = useState<"builder" | "csv">(initialTab);
+    const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
     const [tableRows, setTableRows] = useState<number>(4);
     const [tableCols, setTableCols] = useState<number>(4);
     const [tableHasHeader, setTableHasHeader] = useState<boolean>(true);
@@ -26,8 +54,100 @@ export const TableStudioModal: React.FC<TableStudioModalProps> = ({
     const [tableHeaderColor, setTableHeaderColor] = useState<string>("#ffffff");
     const [tableBorderColor, setTableBorderColor] = useState<string>("#cbd5e1");
     const [tableCsvText, setTableCsvText] = useState<string>("");
+    const [importedGrid, setImportedGrid] = useState<string[][] | null>(null);
+    const [isLoadingFile, setIsLoadingFile] = useState<boolean>(false);
+    const [importError, setImportError] = useState<string>("");
+
+    if (isOpen !== prevIsOpen) {
+        setPrevIsOpen(isOpen);
+        if (isOpen) {
+            setTableActiveTab(initialTab);
+            setImportError("");
+            if (!selectedFileUrl) {
+                setImportedGrid(null);
+            }
+        }
+    }
+
+    useEffect(() => {
+        if (!isOpen || !selectedFileUrl) return;
+        let cancelled = false;
+
+        const loadSelectedSpreadsheet = async () => {
+            setIsLoadingFile(true);
+            setImportError("");
+            try {
+                let fetchTarget = selectedFileUrl;
+                if (isGoogleSheetUrl(selectedFileUrl)) {
+                    const idMatch = selectedFileUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+                    if (idMatch?.[1]) {
+                        fetchTarget = `https://docs.google.com/spreadsheets/d/${idMatch[1]}/export?format=csv`;
+                    }
+                }
+
+                const proxyUrl = getPdfProxyUrl(fetchTarget);
+                let res = await fetch(proxyUrl);
+                if (!res.ok) {
+                    const cleanTargetUrl = getCleanUrl(fetchTarget) || fetchTarget;
+                    res = await fetch(cleanTargetUrl);
+                }
+                if (!res.ok) {
+                    throw new Error(`HTTP fetch status ${res.status}`);
+                }
+
+                const cleanLower = getCleanUrl(selectedFileUrl).toLowerCase();
+                const buffer = await res.arrayBuffer();
+
+                if (cancelled) return;
+
+                if (
+                    cleanLower.endsWith(".csv") ||
+                    cleanLower.endsWith(".tsv") ||
+                    cleanLower.endsWith(".txt") ||
+                    isGoogleSheetUrl(selectedFileUrl)
+                ) {
+                    const text = new TextDecoder("utf-8").decode(buffer);
+                    const parsed = parseCsvTo2DArray(text);
+                    if (parsed.length === 0) {
+                        throw new Error("The selected CSV file has no tabular rows.");
+                    }
+                    setImportedGrid(parsed);
+                    setTableCsvText(text.trim());
+                } else {
+                    const grid = parseExcelArrayBufferTo2DArray(buffer);
+                    if (!grid || grid.length === 0) {
+                        throw new Error("Could not extract any rows from the selected Excel/spreadsheet file.");
+                    }
+                    setImportedGrid(grid);
+                    setTableCsvText(gridToCsvText(grid));
+                }
+            } catch (err: any) {
+                if (cancelled) return;
+                console.warn("Failed to load gallery spreadsheet for Table Studio:", err);
+                setImportError(err?.message || "Failed to load and parse the selected file from Gallery.");
+            } finally {
+                if (!cancelled) {
+                    setIsLoadingFile(false);
+                }
+            }
+        };
+
+        void loadSelectedSpreadsheet();
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, selectedFileUrl]);
 
     if (!isOpen) return null;
+
+    const resolvedCustomData =
+        tableActiveTab === "csv"
+            ? importedGrid && importedGrid.length > 0
+                ? importedGrid
+                : tableCsvText.trim()
+                ? parseCsvTo2DArray(tableCsvText)
+                : undefined
+            : undefined;
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md animate-in fade-in duration-150">
@@ -206,28 +326,55 @@ export const TableStudioModal: React.FC<TableStudioModalProps> = ({
                             </>
                         ) : (
                             <>
-                                {/* CSV Upload / Paste */}
+                                {/* CSV / Excel Gallery Import */}
                                 <div>
                                     <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                                        Upload CSV / Excel File
+                                        Import CSV / Excel File from Gallery
                                     </label>
-                                    <input
-                                        type="file"
-                                        accept=".csv,.txt,.tsv,.xlsx,.xls,.docx"
-                                        onChange={(e) => {
-                                            const file = e.target.files?.[0];
-                                            if (!file) return;
-                                            const reader = new FileReader();
-                                            reader.onload = (event) => {
-                                                const content = event.target?.result as string;
-                                                if (content) {
-                                                    setTableCsvText(content);
-                                                }
-                                            };
-                                            reader.readAsText(file);
-                                        }}
-                                        className="w-full rounded-xl border border-slate-700 bg-slate-950 p-2 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-1 file:text-xs file:font-bold file:text-white hover:file:bg-blue-700 cursor-pointer"
-                                    />
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            readOnly
+                                            disabled
+                                            value={selectedFileUrl}
+                                            placeholder="No CSV / Excel file selected — click Gallery to select..."
+                                            className="w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2 text-xs font-mono text-slate-400 outline-none cursor-not-allowed select-none"
+                                        />
+                                        {selectedFileUrl ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setImportedGrid(null);
+                                                    setImportError("");
+                                                    onClearFileUrl?.();
+                                                }}
+                                                className="shrink-0 flex items-center gap-1 rounded-xl bg-red-600/20 border border-red-500/30 px-3 py-2 text-xs font-extrabold text-red-400 hover:bg-red-600/30 transition cursor-pointer"
+                                                title="Clear selected spreadsheet"
+                                            >
+                                                <X size={14} />
+                                                <span>Clear</span>
+                                            </button>
+                                        ) : null}
+                                        <button
+                                            type="button"
+                                            onClick={onOpenGallery}
+                                            disabled={isLoadingFile}
+                                            className="shrink-0 flex items-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-teal-500 disabled:opacity-50 transition cursor-pointer shadow-md"
+                                            title="Select CSV or Excel file from Cloudinary Gallery"
+                                        >
+                                            {isLoadingFile ? (
+                                                <Loader2 size={14} className="animate-spin" />
+                                            ) : (
+                                                <ImageIcon size={14} />
+                                            )}
+                                            <span>{isLoadingFile ? "Loading..." : "Gallery"}</span>
+                                        </button>
+                                    </div>
+                                    {importError && (
+                                        <p className="mt-1.5 text-[11px] font-semibold text-rose-400">
+                                            {importError}
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -237,7 +384,10 @@ export const TableStudioModal: React.FC<TableStudioModalProps> = ({
                                     <textarea
                                         rows={10}
                                         value={tableCsvText}
-                                        onChange={(e) => setTableCsvText(e.target.value)}
+                                        onChange={(e) => {
+                                            setImportedGrid(null);
+                                            setTableCsvText(e.target.value);
+                                        }}
                                         placeholder={`Paste tabular data copied from Excel or comma separated values:
 S.No, Class, Students, Fee Status
 1, Grade Nursery, 45, Paid
@@ -290,7 +440,7 @@ S.No, Class, Students, Fee Status
                                         borderColor: tableBorderColor,
                                         headerBg: tableHeaderBg,
                                         headerColor: tableHeaderColor,
-                                        customData: tableActiveTab === "csv" && tableCsvText.trim() ? parseCsvTo2DArray(tableCsvText) : undefined,
+                                        customData: resolvedCustomData,
                                     }),
                                 }}
                             />
@@ -316,7 +466,7 @@ S.No, Class, Students, Fee Status
                                         borderColor: tableBorderColor,
                                         headerBg: tableHeaderBg,
                                         headerColor: tableHeaderColor,
-                                        customData: tableActiveTab === "csv" && tableCsvText.trim() ? parseCsvTo2DArray(tableCsvText) : undefined,
+                                        customData: resolvedCustomData,
                                     });
                                     insertHTML(htmlSnippet);
                                     onClose();

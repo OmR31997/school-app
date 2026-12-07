@@ -38,14 +38,14 @@ export const SITE_CONFIG = {
 
 // 4. Default Asset Paths
 export const DEFAULT_ASSETS = {
-  heroImage: "/assets/Settings/Home/1796301612563_hero_7.png",
+  heroImage: "/assets/images/1796301612563_hero_7.png",
   logo: "/assets/images/IPSStandardLogo.png",
   crestLogo: "/assets/images/IPSStandardLogo.png",
   popupImage: "/assets/images/1796286832857_pop_up_1.jpg",
   introVideo: "/Videos/file_feszan.mp4",
   chairmanImage: "/assets/images/1796294502419_chairman.jpeg",
   directorImage: "/assets/images/1796294837543_director.jpeg",
-  campusImage: "/assets/Settings/Home/1796301612563_hero_7.png",
+  campusImage: "/assets/images/1796301612563_hero_7.png",
 } as const;
 
 // 5. Timeouts (in milliseconds)

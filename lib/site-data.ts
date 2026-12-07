@@ -463,15 +463,15 @@ export function processHtmlAssetUrls(html?: string | null): string {
   // Replace known offline domain broken assets
   processed = processed.replace(
     /\bsrc=["']https?:\/\/(?:www\.)?indianpublicschool\.in\/admin\/uploads\/images\/1633327180270chairmain[^"']*["']/gi,
-    'src="/assets/Settings/Home/Chairman.jpeg"'
+    `src="${DEFAULT_ASSETS.chairmanImage}"`
   );
   processed = processed.replace(
     /\bsrc=["']https?:\/\/(?:www\.)?indianpublicschool\.in\/admin\/uploads\/images\/1632135409542director[^"']*["']/gi,
-    'src="/assets/Settings/Home/Director.jpeg"'
+    `src="${DEFAULT_ASSETS.directorImage}"`
   );
   processed = processed.replace(
     /\bsrc=["']https?:\/\/(?:www\.)?indianpublicschool\.in\/admin\/uploads\/images\/1633335421791download[^"']*["']/gi,
-    'src="/assets/Settings/Home/hero-campus.png"'
+    `src="${DEFAULT_ASSETS.heroImage}"`
   );
   processed = processed.replace(
     /\bhref=["']https?:\/\/(?:www\.)?indianpublicschool\.in\/index\.php\/Home\/blog_details\/[^"']*["']/gi,

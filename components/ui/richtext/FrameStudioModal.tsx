@@ -1,11 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { X, Image as ImageIcon, Eye, Check, Palette, AlignLeft, AlignCenter, AlignRight, LayoutTemplate, UploadCloud, LoaderCircle } from "lucide-react";
+import { X, Image as ImageIcon, Eye, Check, Palette, AlignLeft, AlignCenter, AlignRight, LayoutTemplate } from "lucide-react";
 import { generateFrameTemplateHtml } from "./richtext.helpers";
-import { getAssetUrl } from "@/lib/utils";
-import { API_URL, AUTH_CONFIG } from "@/lib/config";
-import http from "@/lib/http";
 
 interface FrameStudioModalProps {
   isOpen: boolean;
@@ -52,64 +49,20 @@ export function FrameStudioModal({
   const [maxHeight, setMaxHeight] = useState<string>("380px");
   const [zoomScale, setZoomScale] = useState<number>(1);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+  const prevIsOpenRef = useRef(false);
 
   useEffect(() => {
+    const justOpened = isOpen && !prevIsOpenRef.current;
+    prevIsOpenRef.current = isOpen;
+
     if (isOpen && initialImageUrl) {
       setImageUrl(initialImageUrl);
       setImageUrls((prev) => (prev.includes(initialImageUrl) ? prev : [...prev, initialImageUrl]));
+    } else if (justOpened && !initialImageUrl) {
+      setImageUrl("");
+      setImageUrls([]);
     }
   }, [isOpen, initialImageUrl]);
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-
-    setUploading(true);
-    try {
-      const uploadedUrls: string[] = [];
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem(AUTH_CONFIG.tokenStorageKey) ||
-            localStorage.getItem("admin_token") ||
-            localStorage.getItem("token") ||
-            ""
-          : "";
-
-      for (const file of files) {
-        try {
-          const formData = new FormData();
-          formData.append("file", file);
-          formData.append("eventType", "Others");
-
-          const res = await http.post(`${API_URL}/uploads`, formData, {
-            headers: {
-              "Content-Type": "multipart/form-data",
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-          });
-          const rawUrl = res.data?.fileUrl || res.data?.secure_url || res.data?.url || res.data?.data?.fileUrl;
-          if (rawUrl) {
-            uploadedUrls.push(getAssetUrl(rawUrl));
-          } else {
-            uploadedUrls.push(URL.createObjectURL(file));
-          }
-        } catch {
-          uploadedUrls.push(URL.createObjectURL(file));
-        }
-      }
-
-      if (uploadedUrls.length > 0) {
-        setImageUrl(uploadedUrls[0]);
-        setImageUrls((prev) => [...prev, ...uploadedUrls]);
-      }
-    } catch (err) {
-      console.error("Direct frame image upload failed:", err);
-    } finally {
-      setUploading(false);
-    }
-  };
 
   if (!isOpen) return null;
 
@@ -224,7 +177,7 @@ export function FrameStudioModal({
                     readOnly
                     disabled
                     value={imageUrl}
-                    placeholder="No image selected — click Gallery or Upload..."
+                    placeholder="No image selected — click Gallery to select..."
                     className="w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2 text-xs font-mono text-slate-400 outline-none cursor-not-allowed select-none"
                   />
                   {imageUrl ? (
@@ -242,20 +195,10 @@ export function FrameStudioModal({
                     type="button"
                     onClick={onOpenGallery}
                     className="shrink-0 flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-2 text-xs font-extrabold text-white hover:bg-amber-500 transition cursor-pointer shadow-md"
-                    title="Pick or upload image from Cloudinary Media Gallery"
+                    title="Pick image from Cloudinary Media Gallery"
                   >
                     <ImageIcon size={14} />
                     <span>Gallery</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    className="shrink-0 flex items-center gap-1.5 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs font-extrabold text-slate-200 hover:bg-slate-700 hover:text-white transition cursor-pointer shadow-md"
-                    title="Upload local image directly from device"
-                  >
-                    {uploading ? <LoaderCircle size={14} className="animate-spin text-amber-400" /> : <UploadCloud size={14} className="text-amber-400" />}
-                    <span>{uploading ? "Uploading..." : "Upload"}</span>
                   </button>
                 </div>
               </div>
@@ -274,15 +217,6 @@ export function FrameStudioModal({
                     >
                       <ImageIcon size={12} />
                       <span>Add from Gallery</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploading}
-                      className="flex items-center gap-1 rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-700 transition cursor-pointer"
-                    >
-                      {uploading ? <LoaderCircle size={12} className="animate-spin text-amber-400" /> : <UploadCloud size={12} className="text-amber-400" />}
-                      <span>Upload Files</span>
                     </button>
                   </div>
                 </div>
@@ -306,7 +240,7 @@ export function FrameStudioModal({
                   </div>
                 ) : (
                   <div className="text-[11px] text-amber-400 font-medium py-2.5 px-3 bg-amber-500/10 rounded-xl border border-amber-500/20 text-center">
-                    No images added yet. Click <strong>Add from Gallery</strong> or <strong>Upload Files</strong> above.
+                    No images added yet. Click <strong>Add from Gallery</strong> above.
                   </div>
                 )}
 
@@ -364,15 +298,6 @@ export function FrameStudioModal({
                 </div>
               </div>
             )}
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleFileUpload}
-              className="hidden"
-            />
 
             {/* Template Selection */}
             <div>
