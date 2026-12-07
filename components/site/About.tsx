@@ -122,8 +122,8 @@ export function About() {
                   controls={typeof secVid.controls === "boolean" ? secVid.controls : true}
                   aspectRatio="video"
                   objectFit="cover"
-                  className="w-full h-full object-cover"
-                  containerClassName="w-full aspect-video overflow-hidden border-0 shadow-none bg-black"
+                  className="block w-full h-full object-cover"
+                  containerClassName="w-full aspect-video overflow-hidden rounded-[inherit] border-0 shadow-none bg-transparent"
                 />
               </motion.div>
             ) : null}

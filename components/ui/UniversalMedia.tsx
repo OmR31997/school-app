@@ -220,12 +220,11 @@ export function UniversalMedia({
           aspectClass || "aspect-video",
           containerClassName
         )}
-        style={{ transform: "translateZ(0)", WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
       >
         <iframe
           src={embedUrl}
           title={title || alt}
-          className={cn("h-full w-full border-0 rounded-[inherit]", className)}
+          className={cn("block h-full w-full border-0 rounded-[inherit]", className)}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowFullScreen
         />
@@ -251,12 +250,11 @@ export function UniversalMedia({
           aspectClass || "aspect-video",
           containerClassName
         )}
-        style={{ transform: "translateZ(0)", WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
       >
         <iframe
           src={embedUrl}
           title={title || alt}
-          className={cn("h-full w-full border-0 rounded-[inherit]", className)}
+          className={cn("block h-full w-full border-0 rounded-[inherit]", className)}
           allow="autoplay; fullscreen; picture-in-picture"
           allowFullScreen
         />
@@ -276,11 +274,11 @@ export function UniversalMedia({
     return (
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl bg-slate-950 border border-slate-800 shadow-md group isolate",
+          "relative overflow-hidden rounded-2xl border border-slate-800 shadow-md group isolate",
+          objectFit === "contain" ? "bg-slate-950" : "bg-transparent",
           aspectClass || "aspect-video",
           containerClassName
         )}
-        style={{ transform: "translateZ(0)", WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
         onClick={() => onMediaClick?.(src, "video")}
       >
         <video
@@ -292,7 +290,7 @@ export function UniversalMedia({
           muted={muted}
           controls={controls}
           playsInline
-          className={cn("h-full w-full rounded-[inherit]", fitClass, className)}
+          className={cn("block h-full w-full rounded-[inherit]", fitClass, className)}
           aria-label={alt}
         >
           Your browser does not support playing this video format.
