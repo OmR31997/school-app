@@ -123,6 +123,8 @@ export function RecordDialog({
   });
   const [galleryPickerField, setGalleryPickerField] = useState<string | null>(null);
   const isGalleryResource = resource.key === "gallery";
+  const allowGalleryPicker =
+    !isGalleryResource && resource.key !== "students" && resource.key !== "staff";
 
   // Clean up blob URLs on unmount
   React.useEffect(() => {
@@ -270,9 +272,16 @@ export function RecordDialog({
             : resource.key === "staff"
               ? "Staff"
               : "";
+        const profileEntityName =
+          profileEntityEventType && typeof values.name === "string"
+            ? values.name.trim()
+            : "";
         if (profileEntityEventType && isImageFileUpload) {
           formData.append("eventType", profileEntityEventType);
           formData.append("folder", isDocOrResumeField ? "Documents" : profileEntityEventType);
+          if (profileEntityName) {
+            formData.append("eventName", profileEntityName);
+          }
         } else if (isDocOrResumeField) {
           formData.append("eventType", "Documents");
           formData.append("folder", "Documents");
@@ -654,8 +663,8 @@ export function RecordDialog({
                             />
                           </label>
 
-                          {/* Gallery Picker Button - Icon Only (hidden when editing Gallery itself to prevent duplicate records) */}
-                          {!isGalleryResource && (
+                          {/* Gallery Picker Button - Icon Only (hidden for Gallery, Students, and Staff) */}
+                          {allowGalleryPicker && (
                             <button
                               type="button"
                               onClick={() => setGalleryPickerField(field)}
@@ -1388,7 +1397,7 @@ export function RecordDialog({
                               className="hidden"
                             />
                           </label>
-                          {!isGalleryResource && (
+                          {allowGalleryPicker && (
                             <button
                               type="button"
                               onClick={() => setGalleryPickerField(field)}
@@ -1474,7 +1483,7 @@ export function RecordDialog({
         </div>
       </form>
 
-      {!isGalleryResource && (
+      {allowGalleryPicker && (
         <CloudinaryGalleryModal
           isOpen={Boolean(galleryPickerField)}
           onClose={() => setGalleryPickerField(null)}
