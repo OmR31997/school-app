@@ -12,11 +12,13 @@ import {
   Shield,
   LogOut,
   Check,
+  Globe,
+  ArrowUpRight,
 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useInquiryNotifications } from "@/lib/hooks/useInquiryNotifications";
 import { useCareerNotifications } from "@/lib/hooks/useCareerNotifications";
-import { API_URL } from "@/lib/config";
+import { API_URL, DOMAIN } from "@/lib/config";
 
 export interface AdminHeaderProps {
   title: string;
@@ -319,6 +321,29 @@ export function AdminHeader({
             </div>
           </div>
         )}
+
+        {/* Web Portal Redirect Symbol Control */}
+        <a
+          href={DOMAIN}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open Web Portal"
+          title={`Open Web Portal (${DOMAIN})`}
+          className="group relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-[#1a5d9c]/25 bg-gradient-to-br from-[#102a4c] via-[#163f73] to-[#1a5d9c] text-white shadow-sm shadow-[#102a4c]/20 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300/80 hover:from-[#163f73] hover:to-[#2274be] hover:shadow-md hover:shadow-[#1a5d9c]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1a5d9c] focus-visible:ring-offset-2 active:translate-y-0"
+        >
+          <Globe
+            size={17}
+            strokeWidth={2}
+            className="transition-transform duration-300 group-hover:rotate-12 group-hover:scale-105"
+          />
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-[#102a4c] ring-2 ring-white shadow-xs transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+            <ArrowUpRight size={10} strokeWidth={2.75} />
+          </span>
+          <span className="pointer-events-none absolute right-0 top-full mt-2.5 hidden sm:flex items-center gap-1.5 rounded-lg bg-[#102a4c] px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-lg ring-1 ring-white/10 whitespace-nowrap opacity-0 translate-y-1 transition-all duration-150 group-hover:opacity-100 group-hover:translate-y-0">
+            <span>Web Portal</span>
+            <ArrowUpRight size={12} className="text-amber-400" />
+          </span>
+        </a>
 
         {/* Sign Out button - ONLY on phone screen */}
         <button
