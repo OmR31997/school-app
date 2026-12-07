@@ -164,7 +164,6 @@ export function PageLoader({
         )}
         style={{ borderRadius: "var(--badge-radius, 9999px)" }}
       >
-        <Sparkles className="size-2 text-[var(--gold)] animate-pulse" />
         <span>
           {displayMessage.toLowerCase().includes("indian public school")
             ? "Learn · Lead · Inspire"
