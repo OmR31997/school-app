@@ -112,7 +112,7 @@ export function Footer() {
   const siteData = useSiteData();
   const developer: DeveloperSetting = (siteData?.developer as DeveloperSetting) || {
     name: "EZ Softech",
-    url: "https://ezsoftapp.in",
+    url: "https://www.ezsofttech.in/",
     label: "Crafted by",
     showBackendStatus: true,
   };

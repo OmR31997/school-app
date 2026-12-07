@@ -216,11 +216,11 @@ export async function getSiteData(): Promise<SiteData> {
       : Array.isArray(fallback.gallery)
         ? (fallback.gallery as SiteRecord[])
         : []) as SiteRecord[]).filter(
-      (item: SiteRecord) =>
-        item &&
-        item.isPublished !== false &&
-        String(item.isPublished ?? "").trim().toLowerCase() !== "false",
-    );
+          (item: SiteRecord) =>
+            item &&
+            item.isPublished !== false &&
+            String(item.isPublished ?? "").trim().toLowerCase() !== "false",
+        );
     const fallbackReviews = (staticReviews.length > 0
       ? staticReviews
       : Array.isArray(fallback.reviews)
@@ -231,19 +231,19 @@ export async function getSiteData(): Promise<SiteData> {
       : Array.isArray(fallback.news)
         ? (fallback.news as SiteRecord[])
         : []) as SiteRecord[]).filter((item: any) => {
-      if (!item) return false;
-      const s = String(item.status || "").trim().toLowerCase();
-      if (s === "active") return true;
-      if (s === "inactive") return false;
-      return item.isPublished === true;
-    });
+          if (!item) return false;
+          const s = String(item.status || "").trim().toLowerCase();
+          if (s === "active") return true;
+          if (s === "inactive") return false;
+          return item.isPublished === true;
+        });
 
     return {
       ...fallback,
       backendConnected: false,
       developer: (fallback.developer as DeveloperSetting) || {
         name: "EZ Softech",
-        url: "https://ezsoftapp.in",
+        url: "https://www.ezsofttech.in",
         label: "Crafted by",
         showBackendStatus: true,
       },
@@ -334,7 +334,7 @@ export async function getSiteData(): Promise<SiteData> {
     backendConnected: true,
     developer: (siteData.developer as DeveloperSetting) || {
       name: "EZ Softech",
-      url: "https://ezsoftapp.in",
+      url: "https://www.ezsofttech.in",
       label: "Crafted by",
       showBackendStatus: true,
     },
