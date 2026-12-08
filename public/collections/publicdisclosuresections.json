@@ -1,3 +1,388 @@
 [
-  {}
+  {
+    "_id": "6b129ca79394fde142657f38",
+    "publicId": "DISC-MX8VDOQE-6722M",
+    "sectionKey": "SCHOOL_INFRASTRUCTURE",
+    "sectionTitle": "SCHOOL INFRASTRUCTURE",
+    "order": 4,
+    "isPublished": true,
+    "items": [
+      {
+        "srNo": 1,
+        "title": "TOTAL CAMPUS AREA OF THE SCHOOL (IN SQ MTR)",
+        "detail": "15758",
+        "view": null
+      },
+      {
+        "srNo": 2,
+        "title": "NO. & SIZE OF CLASS ROOM (IN SQ MTR)",
+        "detail": "52, 48 SQ MTR.",
+        "view": null
+      },
+      {
+        "srNo": 3,
+        "title": "NO & SIZE OF LABORATORIES INCLUDING COMP. LABS",
+        "detail": "6, 70 SQ.MTR.",
+        "view": null
+      },
+      {
+        "srNo": 4,
+        "title": "INTERNET FACILITIES (Y / N)",
+        "detail": "YES",
+        "view": null
+      },
+      {
+        "srNo": 5,
+        "title": "NO. OF GIRLS TOILETS",
+        "detail": "24",
+        "view": null
+      },
+      {
+        "srNo": 6,
+        "title": "NO. OF BOYS TOILETS",
+        "detail": "24",
+        "view": null
+      }
+    ],
+    "createdAt": "2026-12-04T10:57:43.287Z",
+    "updatedAt": "2026-12-05T07:25:28.334Z"
+  },
+  {
+    "_id": "6b1281a19394fde142657f34",
+    "publicId": "DISC-MX8R9F6Y-PUL4V",
+    "sectionKey": "DOCUMENTS_AND_INFORMATION",
+    "sectionTitle": "DOCUMENTS AND INFORMATION",
+    "order": 1,
+    "isPublished": true,
+    "items": [
+      {
+        "srNo": 1,
+        "title": "AFFILIATION LETTER",
+        "detail": "COPIES OF THE AFFILIATION LETTER",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319252661_CBSE_AFFILIATION.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 2,
+        "title": "NO OBJECTION CERTIFICATE",
+        "detail": "COPIES OF THE NO OBJECTION CERTIFICATE ISSUED BY THE STATE GOVERNMENT/UT",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319606630_NO_OBJECTION_CERTIFICATE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 3,
+        "title": "BUILDING SAFETY CERTIFICATE",
+        "detail": "COPY OF THE VALID BUILDING SAFETY CERTIFICATE AS PER THE NATIONAL BUILDING CODE (NBC)",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319126561_BUILDING_SAFETY_CERTIFICATE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 4,
+        "title": "SELF-CERTIFICATION",
+        "detail": "COPY OF THE SELF-CERTIFICATION SUBMITTED BY THE SCHOOL FOR AFFILIATION",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796318881457_SELF_CERTIFICATION.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 5,
+        "title": "SAFE WATER, HEALTH AND SANITATION CERTIFICATES",
+        "detail": "COPIES OF THE SAFE DRINKING WATER, HEALTH AND SANITATION CERTIFICATES",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796318019940_SAFE_DRINKING_AND_SANITATION_CERTIFICATE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 6,
+        "title": "FIRE SAFETY CERTIFICATE",
+        "detail": "COPIES OF THE VALID FIRE SAFETY CERTIFICATE ISSUED BY THE COMPETENT AUTHORITY",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319470608_FIRE_SAFETY_CERTIFICATE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 7,
+        "title": "RECOGNITION CERTIFICATE UNDER THE RTE ACT, 2009",
+        "detail": "COPIES OF THE RECOGNITION CERTIFICATE ISSUED UNDER THE RIGHT TO EDUCATION (RTE) ACT, 2009",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319330343_CERTIFICATE_OF_RECOGNITION.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 8,
+        "title": "TRUST DEED",
+        "detail": "COPIES OF THE TRUST DEED",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319033795_TRUSTEE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 9,
+        "title": "POPULATION CERTIFICATE",
+        "detail": "COPY OF THE POPULATION CERTIFICATE",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796317965715_POPULATION_CERTIFICATE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 10,
+        "title": "LAND CERTIFICATE",
+        "detail": "COPY OF THE LAND CERTIFICATE",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796317711652_CERTIFICATION_OF_LAND.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 11,
+        "title": "WATER ANALYSIS REPORT",
+        "detail": "COPIES OF THE WATER ANALYSIS REPORT",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319079908_WATER_ANALYSIS_REPORT.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 12,
+        "title": "MANDATORY PUBLIC DISCLOSURE",
+        "detail": "COPIES OF THE MANDATORY PUBLIC DISCLOSURE DETAILS",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319573187_MANDATORY_PUBLIC_DISCLOSURE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 13,
+        "title": "TRANSFER CERTIFICATE (TC)",
+        "detail": "COPIES OF THE TRANSFER CERTIFICATE (TC)",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796318964725_TRANSFER_CERTIFICATE.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 14,
+        "title": "TRANSPORT EMERGENCY CONTACT DETAILS",
+        "detail": "COPY OF THE TRANSPORT EMERGENCY CONTACT DETAILS",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796319364971_EMERGENCY_CONTACT_DETAILS.pdf",
+          "openInNewTab": true
+        }
+      }
+    ],
+    "createdAt": "2026-12-04T09:02:25.835Z",
+    "updatedAt": "2026-12-05T07:16:17.081Z"
+  },
+  {
+    "_id": "6b129c9b9394fde142657f37",
+    "publicId": "DISC-MX8VDFW5-2SBQM",
+    "sectionKey": "STAFF_TEACHING",
+    "sectionTitle": "STAFF (TEACHING)",
+    "order": 3,
+    "isPublished": true,
+    "items": [
+      {
+        "srNo": 1,
+        "title": "PRINCIPAL",
+        "detail": "01",
+        "view": null
+      },
+      {
+        "srNo": 2,
+        "title": "TOTAL NO. OF TEACHERS",
+        "detail": "72",
+        "view": null
+      },
+      {
+        "srNo": 3,
+        "title": "PGT",
+        "detail": "22",
+        "view": null
+      },
+      {
+        "srNo": 4,
+        "title": "TGT",
+        "detail": "18",
+        "view": null
+      },
+      {
+        "srNo": 5,
+        "title": "PRT",
+        "detail": "26",
+        "view": null
+      },
+      {
+        "srNo": 6,
+        "title": "TEACHER SECTION RATIO",
+        "detail": "1.5 : 1",
+        "view": null
+      },
+      {
+        "srNo": 7,
+        "title": "DETAILS OF SPECIAL EDUCATOR",
+        "detail": "01",
+        "view": null
+      },
+      {
+        "srNo": 8,
+        "title": "DETAILS OF COUNSELLOR & WELNESS TEACHER",
+        "detail": "01",
+        "view": null
+      }
+    ],
+    "createdAt": "2026-12-04T10:57:31.830Z",
+    "updatedAt": "2026-12-05T07:22:50.394Z"
+  },
+  {
+    "_id": "6b1280dc9394fde142657f33",
+    "publicId": "DISC-MX8R5722-6GAOZ",
+    "sectionKey": "NAME_OF_THE_SCHOOL",
+    "sectionTitle": "GENERAL INFORMATION",
+    "order": 0,
+    "isPublished": true,
+    "items": [
+      {
+        "srNo": 1,
+        "title": "NAME OF THE SCHOOL",
+        "detail": "INDIAN PUBLIC SCHOOL",
+        "view": null
+      },
+      {
+        "srNo": 2,
+        "title": "AFFILIATION NUMBER",
+        "detail": "1530152",
+        "view": null
+      },
+      {
+        "srNo": 3,
+        "title": "SCHOOL CODE",
+        "detail": "15389",
+        "view": null
+      },
+      {
+        "srNo": 4,
+        "title": "COMPLETE ADDRESS WITH PIN CODE",
+        "detail": "INDIAN PUBLIC SCHOOL, MAIN ROAD, NEAR RMC, KHETRAJPUR, DISTRTCT – SAMBAPUR, ODISHA, 768006",
+        "view": null
+      },
+      {
+        "srNo": 5,
+        "title": "PRINCIPAL NAME & QUALIFICATION",
+        "detail": "MR. PATHAK SACHIN SUDHIR | MA, MPHIL, B.ED",
+        "view": null
+      },
+      {
+        "srNo": 6,
+        "title": "SCHOOL MAIL ID",
+        "detail": "ipssbp75@gmail.com",
+        "view": null
+      },
+      {
+        "srNo": 7,
+        "title": "CONTACT DETAILS",
+        "detail": "9438625404",
+        "view": null
+      }
+    ],
+    "createdAt": "2026-12-04T08:59:08.668Z",
+    "updatedAt": "2026-12-04T09:02:06.196Z"
+  },
+  {
+    "_id": "6b129c919394fde142657f36",
+    "publicId": "DISC-MX8VD7MF-TVOXM",
+    "sectionKey": "ACADEMICS_AND_RESULT",
+    "sectionTitle": "ACADEMICS AND RESULT",
+    "order": 2,
+    "isPublished": true,
+    "items": [
+      {
+        "srNo": 1,
+        "title": "STAFF DIRECTORY",
+        "detail": "COPIES OF THE STAFF DIRECTORY",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796318929146_STAFF_DIRECTORY.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 2,
+        "title": "ANNUAL ACADEMIC CALENDAR",
+        "detail": "-",
+        "view": null
+      },
+      {
+        "srNo": 3,
+        "title": "FEE STRUCTURE OF SCHOOL",
+        "detail": "-",
+        "view": null
+      },
+      {
+        "srNo": 4,
+        "title": "LIST OF SCHOOL MANAGEMENT COMMITTEE (SMC)",
+        "detail": "-",
+        "view": null
+      },
+      {
+        "srNo": 5,
+        "title": "PARENTS TEACHERS' ASSOCIATION (PTA) MEMBERS",
+        "detail": "COPIES OF PARENTS TEACHERS' ASSOCIATION (PTA) MEMBERS",
+        "view": {
+          "label": "VIEW",
+          "type": "PDF",
+          "url": "https://res.cloudinary.com/ctpyyyuj/image/upload/ips-school/assets/pdfs/1796317816011_PARENT_TEACHERS_ASSOCIATION.pdf",
+          "openInNewTab": true
+        }
+      },
+      {
+        "srNo": 6,
+        "title": "LAST THREE YEARS RESULTS OF THE BOARD EXAMINATION AS PER APPLICABILITY",
+        "detail": "-",
+        "view": null
+      }
+    ],
+    "createdAt": "2026-12-04T10:57:21.113Z",
+    "updatedAt": "2026-12-05T07:19:58.067Z"
+  }
 ]

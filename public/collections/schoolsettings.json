@@ -15,12 +15,12 @@
             "objectPosition": "center center",
             "objectFit": "cover",
             "mobileBannerUrl": "",
-            "mobileObjectFit": "contain"
+            "mobileObjectFit": "cover"
           }
         ],
         "slides": [
           {
-            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/file_hmlajb.png",
+            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301517204_hero_3.png",
             "title": "ADMISSIONS OPEN 2027-28",
             "h1": "Where Curiosity Meets ",
             "h2": "Excellence",
@@ -30,10 +30,11 @@
             "overlayColor": "#0a192f",
             "overlayOpacity": 0.6,
             "objectPosition": "center center",
-            "objectFit": "cover"
+            "objectFit": "cover",
+            "mobileObjectFit": "cover"
           },
           {
-            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/file_hyg1qt.png",
+            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301538228_hero_4.png",
             "title": "",
             "h1": "",
             "h2": "",
@@ -46,7 +47,7 @@
             "objectFit": "cover"
           },
           {
-            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/file_fp8eua.png",
+            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301492646_hero_2.png",
             "title": "",
             "h1": "",
             "h2": "",
@@ -59,7 +60,7 @@
             "objectFit": "cover"
           },
           {
-            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/file_rn1cv2.png",
+            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301571258_hero_5.png",
             "title": "",
             "h1": "",
             "h2": "",
@@ -72,9 +73,22 @@
             "objectFit": "cover"
           },
           {
-            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/file_skohvu.png",
-            "title": "Environmental",
-            "h1": "Awareness",
+            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301591975_hero_6.png",
+            "title": "",
+            "h1": "",
+            "h2": "",
+            "description": "",
+            "enableOverlay": false,
+            "showText": false,
+            "overlayColor": "#0a192f",
+            "overlayOpacity": 0.6,
+            "objectPosition": "center center",
+            "objectFit": "cover"
+          },
+          {
+            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796299351158_hero_1.png",
+            "title": "Environment Awareness",
+            "h1": "",
             "h2": "",
             "description": "",
             "enableOverlay": true,
@@ -85,56 +99,56 @@
             "objectFit": "cover"
           },
           {
-            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/file_oog9bu.png",
+            "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301612563_hero_7.png",
             "title": "",
             "h1": "",
             "h2": "",
             "description": "",
-            "enableOverlay": false,
-            "showText": false,
+            "enableOverlay": true,
+            "showText": true,
             "overlayColor": "#0a192f",
             "overlayOpacity": 0.6,
             "objectPosition": "center center",
             "objectFit": "cover"
           }
         ],
-        "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/file_hmlajb.png",
+        "bannerUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301517204_hero_3.png",
         "slideDuration": 5000,
         "objectPosition": "center center",
         "objectFit": "cover",
         "mobileBannerUrl": "",
-        "mobileObjectFit": "contain"
+        "mobileObjectFit": "cover"
       },
       "menuCard": [
         {
           "heading": "Admissions Open",
           "subHeading": "Academic Session 2027-28",
           "redirectUrl": "/admission",
-          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Admission.png"
+          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286947566_admission_ico.png"
         },
         {
           "heading": "School App",
           "subHeading": "Available on IOS & Android",
-          "redirectUrl": "/connectivity/school-app",
-          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/SchoolApp.png"
+          "redirectUrl": "/campus-life/connectivity/school-app",
+          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287506255_schoolApp_ico.png"
         },
         {
           "heading": "Admin Portal",
           "subHeading": "Login Access",
           "redirectUrl": "/admin",
-          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/file_a6zb7t.png"
+          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287616814_user_ico.png"
         },
         {
           "heading": "School Transport",
           "subHeading": "Bus Routes & Transport Information",
-          "redirectUrl": "/connectivity/bus-route",
-          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/BusRoutes.png"
+          "redirectUrl": "/campus-life/connectivity/bus-route",
+          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287124926_busRoutes_ico.png"
         },
         {
           "heading": "Careers",
           "subHeading": "Join Our Team",
           "redirectUrl": "/careers",
-          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Career.png"
+          "iconUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287159028_career_ico.png"
         }
       ],
       "banner": {
@@ -152,13 +166,13 @@
             {
               "heading": "Our Mission",
               "description": "Our mission is to develop confident, responsible and compassionate learners through holistic education.",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Mission.png",
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287452233_mission_ico.png",
               "redirectUrl": ""
             },
             {
               "heading": "Our Vision",
               "description": "To nurture excellence in education by inspiring students to reach their highest potential.",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Vision.png",
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287685907_vision_ico.png",
               "redirectUrl": ""
             }
           ],
@@ -233,43 +247,43 @@
               "heading": "CBSE Curriculum",
               "description": "We follow the CBSE curriculum with engaging teaching methods, regular assessments and clear learning goals to help every student succeed academically.",
               "redirectUrl": "/admission/curriculum",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Curriculam.png"
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287279289_curriculam_ico.png"
             },
             {
               "heading": "Experienced Faculty",
               "description": "Dedicated and experienced teachers who guide students, support their learning and help every child reach their full potential.",
               "redirectUrl": "/about-us/mission-vision",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Teacher.png"
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287578144_teacher_ico.png"
             },
             {
               "heading": "Technology-Enabled Learning",
               "description": "Modern teaching tools, digital resources and interactive learning methods make lessons engaging, effective and easy to understand.",
               "redirectUrl": "/connectivity/school-app",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Cpu.png"
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287193589_cpu_ico.png"
             },
             {
               "heading": "Sports & Fitness",
               "description": "We encourage healthy and active lifestyles through sports, games, yoga and regular physical education activities that build fitness, teamwork and confidence.",
               "redirectUrl": "/infrastructure/sport-room",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Sport.png"
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287538283_sport_icon.png"
             },
             {
               "heading": "Arts & Culture",
               "description": "We encourage creativity and self-expression through music, dance, drama and art activities that help students discover and develop their talents.",
               "redirectUrl": "/infrastructure/craft-room",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Art.png"
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286981637_art_ico.png"
             },
             {
               "heading": "Safe & Secure Campus",
               "description": "We prioritize student safety with a secure campus, CCTV surveillance, trained staff, first-aid facilities and safe transport arrangements.",
               "redirectUrl": "/infrastructure/infirmary-medical",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/SafeCampus.png"
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287336501_safeCampus_ico.png"
             },
             {
               "heading": "Modern Infrastructure",
               "description": "Our school provides spacious classrooms, well-equipped laboratories, a library and activity areas to support effective learning and overall student development.",
               "redirectUrl": "/infrastructure/school-building",
-              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Icons/Infrastructure.png"
+              "icoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796287406259_infrastructure_ico.png"
             }
           ]
         }
@@ -385,42 +399,42 @@
             {
               "title": "Smart Classrooms",
               "description": "Spacious, well-lit classrooms with digital boards to make learning interactive, engaging and easy to understand.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Home/file_xgmvs3.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796324384009_classroom_a.jpg"
             },
             {
               "title": "Science Laboratories",
               "description": "Well-equipped physics, chemistry and biology labs for practical learning and scientific exploration.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/ScienceLab.webp"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796329349166_ScienceLab.webp"
             },
             {
               "title": "Computer Lab",
               "description": "Modern computers that help students develop coding, digital and design skills through hands-on learning.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/ComputerLab.webp"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796329413836_ComputerLab.webp"
             },
             {
               "title": "Library",
               "description": "A peaceful reading space with a growing collection of books to encourage reading, creativity and a love for learning.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_uunir2.png"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796324253789_Library.webp"
             },
             {
               "title": "Sports Facilities",
               "description": "Well-maintained sports areas for games, physical fitness and team practice under the guidance of coaches.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_drnjj0.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796322677075_sport_a.jpg"
             },
             {
               "title": "Playground",
               "description": "Safe and child-friendly play areas where students can enjoy outdoor activities, develop physical skills and have fun with friends.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Home/Banner_4.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796323037856_playground_e.png"
             },
             {
               "title": "Hostel & Mess",
               "description": "A comfortable and supervised residential environment with nutritious meals to support students’ health, safety and well-being.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Hostel_1.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796329487718_Hostel_1.jpg"
             },
             {
               "title": "Art & Music Rooms",
               "description": "Dedicated spaces where students can explore their creativity and develop their artistic and musical talents.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Music_Dance_Room_4.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796330201307_Music_Dance_Room_4.jpg"
             }
           ]
         }
@@ -435,27 +449,27 @@
           "cardItem": [
             {
               "title": "Gallery Photo",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Awareness.png"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796324804271_Awareness.png"
             },
             {
               "title": "Gallery Photo",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/ChessGame.webp"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796329487718_Hostel_1.jpg"
             },
             {
               "title": "Gallery Photo",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Hostel_1.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796330579055_SeniorSecondLevel.webp"
             },
             {
               "title": "Gallery Photo",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/LifeArts.png"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796330391568_ChessGame.webp"
             },
             {
               "title": "Gallery Photo",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/SeniorSecondLevel.webp"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796330693357_LifeArts.png"
             },
             {
               "title": "Gallery Photo",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_okddht.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796323251205_navratri_celebration_d.jpg"
             }
           ],
           "redirectUrl": "/about-us/director-message"
@@ -468,30 +482,30 @@
             {
               "title": "Pre-Primary School",
               "description": "Play-based learning that develops early communication, creativity, basic skills and social confidence.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_etyb2c.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796330986495_prePrimary.jpg"
             },
             {
               "title": "Primary School",
               "description": "Building strong foundations in language, mathematics, science and essential life skills through engaging activities.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_mkhxpc.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796323972072_primary.jpg"
             },
             {
               "title": "Middle School",
               "description": "Encouraging critical thinking, practical learning, and subject knowledge through projects, experiments and teamwork.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_dwcowi.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796323744660_middle.jpg"
             },
             {
               "title": "Secondary School",
               "description": "Focused academic learning, regular assessments, and exam preparation to help students achieve their goals.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_q8zwil.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796323694115_secondary.jpg"
             },
             {
               "title": "Senior Secondary School",
               "description": "Advanced subject learning, career guidance and preparation for higher education and future opportunities.",
-              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_fetidq.jpg"
+              "fileUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796323652005_senior_secondary.jpg"
             }
           ],
-          "videoUrl": "https://res.cloudinary.com/ctpyyyuj/video/upload/ips-education/assets/Videos/file_feszan.mp4",
+          "videoUrl": "https://res.cloudinary.com/ctpyyyuj/video/upload/ips-school/assets/videos/1796457919042_IPS_Introduction.mp4",
           "title": "A Legacy of Excellence. A Future of Possibilities.",
           "videoTitle": "A Legacy of Excellence. A Future of Possibilities."
         }
@@ -502,7 +516,7 @@
           "subHeading": "A Premier Day Cum Co-Educational CBSE Residential School",
           "description": "At Indian Public School, Sambalpur, we are committed to providing quality education in a supportive and inspiring learning environment. Our dedicated teachers and experienced management team work together to ensure a meaningful and enriching educational experience for every student.\n\nWe encourage students to learn independently and collaboratively, respect others and develop a strong sense of responsibility towards society and the environment. Through academics, creative activities and meaningful interactions, students build friendships, explore their interests and enjoy their school journey.\n\nAbove all, we nurture self-esteem, confidence and individual potential, empowering every child to recognize their abilities, overcome challenges and strive for a bright and successful future.",
           "fileUrls": [
-            "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/Visual%20Editor%20Picked/file_ioapbj.png"
+            "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796301612563_hero_7.png"
           ],
           "redirectUrl": "/about-us"
         }
@@ -528,7 +542,7 @@
           "noticeText": "ADMISSIONS OPEN FOR THE SESSION 2027-28",
           "logoSubText": "",
           "logoText": "",
-          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png"
+          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286685424_ips_text_banner.png"
         },
         "footer": {
           "aboutText": "We, at Indian Public School, recognize that each child is an individual and respect the individual needs of children.",
@@ -562,19 +576,19 @@
               "links": [
                 {
                   "title": "Chairman's Message",
-                  "href": "/about/chairman-message"
+                  "href": "/about-us/chairman-message"
                 },
                 {
                   "title": "Principal's Desk",
-                  "href": "/about/principal-message"
+                  "href": "/about-us/principal-message"
                 },
                 {
                   "title": "Campus Life",
-                  "href": "/about/infrastructure/school-building"
+                  "href": "/#campus-life"
                 },
                 {
                   "title": "Gallery",
-                  "href": "/gallery-album"
+                  "href": "/gallery/album"
                 }
               ]
             },
@@ -583,15 +597,15 @@
               "links": [
                 {
                   "title": "Enquiry",
-                  "href": "/#enquiry"
+                  "href": "/contact-us"
                 },
                 {
                   "title": "Mandatory Disclosure",
-                  "href": "/download/mandatory/public-disclosure"
+                  "href": "/mandatory-disclosure"
                 },
                 {
-                  "title": "Parent Portal",
-                  "href": "/connectivity/parent-teacher-meeting"
+                  "title": "School Prospectus",
+                  "href": "/downloads/school-prospectus"
                 }
               ]
             }
@@ -602,10 +616,10 @@
           "instagram": "https:/www.instagram.com/ipssbp",
           "youtube": "https:/www.youtube.com/ipssbp",
           "twitter": "/https://www.linkedin.com/",
-          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png",
+          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286685424_ips_text_banner.png",
           "logoText": "",
           "logoSubText": "",
-          "linkedin": "/https://in.linkedin.com/company/ipssbp",
+          "linkedin": "https://in.linkedin.com/company/ipssbp",
           "officeHours": "Monday - Saturday: 8:00 AM - 5:00 PM | Sunday: 10:00 AM - 2:00 PM"
         },
         "whatsapp": {
@@ -615,15 +629,15 @@
           "presetMessages": [
             "1. Admission Inquiry    2. Fee Structure    3. Schedule a Campus Visit    4. General Inquiry"
           ],
-          "agentName": "Admissions & Support Desk (IPS, Sambalpur)",
+          "agentName": "Admissions & Support Desk (IPS, Sambalpur))",
           "agentRole": "Official Information & Support Desk"
         },
         "popupBanner": {
           "bannerStyle": "concept2",
           "title": "ADMISSIONS OPEN FOR THE SESSION 2027-28",
           "showTitle": true,
-          "enabled": false,
-          "imageUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/PopUpBanner/file_cmuduq.jpg",
+          "enabled": true,
+          "imageUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286832857_pop_up_1.jpg",
           "delaySeconds": 3,
           "onlyOncePerSession": false
         },
@@ -631,7 +645,7 @@
           "title": "CBSE Affiliated School (Nursery to XII)",
           "subtitle": "",
           "code": "Affiliation No. 1530152 | School Code: 15389",
-          "badgeUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/file_tkaigo.png",
+          "badgeUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/Settings/Logos/file_tkaigo.png",
           "description": "Affiliated to Central Board of Secondary Education, New Delhi",
           "linkUrl": "https://www.cbse.gov.in",
           "buttonText": "View Affiliation Details",
@@ -640,7 +654,7 @@
         "trust_board": {
           "trustName": "K.S. Dalmia Education Trust",
           "regNo": "Established under the K.S. Dalmia Education Trust",
-          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/DalmiaStandarLogo.png",
+          "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/Settings/Logos/DalmiaStandarLogo.png",
           "description": "Committed to character building, academic excellence and the holistic development of every student. ",
           "linkUrl": "/about-us/school-establishment",
           "buttonText": "More About the Trust",
@@ -649,7 +663,7 @@
       },
       "section-video": [
         {
-          "videoUrl": "https://res.cloudinary.com/ctpyyyuj/video/upload/ips-education/assets/Videos/file_feszan.mp4",
+          "videoUrl": "https://res.cloudinary.com/ctpyyyuj/video/upload/ips-school/assets/videos/1796457919042_IPS_Introduction.mp4",
           "title": "A Legacy of Excellence. A Future of Possibilities.",
           "heading": "A Legacy of Excellence. A Future of Possibilities.",
           "videoTitle": "A Legacy of Excellence. A Future of Possibilities."
@@ -661,7 +675,7 @@
     "noticeText": "ADMISSIONS OPEN FOR THE SESSION 2027-28",
     "logoSubText": "",
     "logoText": "",
-    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png"
+    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286685424_ips_text_banner.png"
   },
   "footer": {
     "aboutText": "We, at Indian Public School, recognize that each child is an individual and respect the individual needs of children.",
@@ -695,19 +709,19 @@
         "links": [
           {
             "title": "Chairman's Message",
-            "href": "/about/chairman-message"
+            "href": "/about-us/chairman-message"
           },
           {
             "title": "Principal's Desk",
-            "href": "/about/principal-message"
+            "href": "/about-us/principal-message"
           },
           {
             "title": "Campus Life",
-            "href": "/about/infrastructure/school-building"
+            "href": "/#campus-life"
           },
           {
             "title": "Gallery",
-            "href": "/gallery-album"
+            "href": "/gallery/album"
           }
         ]
       },
@@ -716,15 +730,15 @@
         "links": [
           {
             "title": "Enquiry",
-            "href": "/#enquiry"
+            "href": "/contact-us"
           },
           {
             "title": "Mandatory Disclosure",
-            "href": "/download/mandatory/public-disclosure"
+            "href": "/mandatory-disclosure"
           },
           {
-            "title": "Parent Portal",
-            "href": "/connectivity/parent-teacher-meeting"
+            "title": "School Prospectus",
+            "href": "/downloads/school-prospectus"
           }
         ]
       }
@@ -735,10 +749,10 @@
     "instagram": "https:/www.instagram.com/ipssbp",
     "youtube": "https:/www.youtube.com/ipssbp",
     "twitter": "/https://www.linkedin.com/",
-    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png",
+    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286685424_ips_text_banner.png",
     "logoText": "",
     "logoSubText": "",
-    "linkedin": "/https://in.linkedin.com/company/ipssbp",
+    "linkedin": "https://in.linkedin.com/company/ipssbp",
     "officeHours": "Monday - Saturday: 8:00 AM - 5:00 PM | Sunday: 10:00 AM - 2:00 PM"
   },
   "whatsapp": {
@@ -748,7 +762,7 @@
     "presetMessages": [
       "1. Admission Inquiry    2. Fee Structure    3. Schedule a Campus Visit    4. General Inquiry"
     ],
-    "agentName": "Admissions & Support Desk (IPS, Sambalpur)",
+    "agentName": "Admissions & Support Desk (IPS, Sambalpur))",
     "agentRole": "Official Information & Support Desk"
   },
   "popupBanner": {
@@ -756,12 +770,12 @@
     "title": "ADMISSIONS OPEN FOR THE SESSION 2027-28",
     "showTitle": true,
     "enabled": true,
-    "imageUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Album/PopUpBanner/file_cmuduq.jpg",
+    "imageUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286832857_pop_up_1.jpg",
     "delaySeconds": 3,
     "onlyOncePerSession": false
   },
   "site_logo": {
-    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/IPSLogo.png",
+    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286685424_ips_text_banner.png",
     "logoText": "",
     "logoSubText": ""
   },
@@ -769,7 +783,7 @@
     "title": "CBSE Affiliated School (Nursery to XII)",
     "subtitle": "",
     "code": "Affiliation No. 1530152 | School Code: 15389",
-    "badgeUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/file_tkaigo.png",
+    "badgeUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286761884_cbse_logo.png",
     "description": "Affiliated to Central Board of Secondary Education, New Delhi",
     "linkUrl": "https://www.cbse.gov.in",
     "buttonText": "View Affiliation Details",
@@ -778,15 +792,16 @@
   "trust_board": {
     "trustName": "K.S. Dalmia Education Trust",
     "regNo": "Established under the K.S. Dalmia Education Trust",
-    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-education/assets/Settings/Logos/DalmiaStandarLogo.png",
+    "logoUrl": "https://res.cloudinary.com/ctpyyyuj/image/upload/f_auto,q_auto/ips-school/assets/images/1796286623286_dalmia_logo_standard.png",
     "description": "Committed to character building, academic excellence and the holistic development of every student. ",
     "linkUrl": "/about-us/school-establishment",
     "buttonText": "More About the Trust",
     "enabled": true
   },
+  "academic_partner": {},
   "developer": {
     "name": "EZ Softech",
-    "url": "https://www.ezsofttech.in",
+    "url": "https://ezsoftapp.in",
     "label": "Crafted by",
     "showBackendStatus": true
   }
